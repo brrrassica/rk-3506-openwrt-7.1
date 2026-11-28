@@ -8,7 +8,7 @@
  * available at https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
  *
  * $Revision: 76306 $
- * $Date: 2017-03-08 15:13:58 +0800 (週三, 08 三月 2017) $
+ * $Date: 2017-03-08 15:13:58 +0800 $
  *
  * Purpose : RTK switch high-level API for RTL8367/RTL8367C
  * Feature : Here is a list of all functions and variables in CPU module.

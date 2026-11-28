@@ -8,7 +8,7 @@
  * available at https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
  *
  * $Revision: 76336 $
- * $Date: 2017-03-09 10:41:21 +0800 (週四, 09 三月 2017) $
+ * $Date: 2017-03-09 10:41:21 +0800 $
  *
  * Purpose : RTK switch high-level API
  * Feature : Here is a list of all functions and variables in this module.

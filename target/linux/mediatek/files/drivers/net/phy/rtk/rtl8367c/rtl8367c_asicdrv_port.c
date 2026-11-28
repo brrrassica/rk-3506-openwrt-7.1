@@ -8,7 +8,7 @@
  * available at https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
  *
  * $Revision: 76333 $
- * $Date: 2017-03-09 09:33:15 +0800 (週四, 09 三月 2017) $
+ * $Date: 2017-03-09 09:33:15 +0800 $
  *
  * Purpose : RTL8367C switch high-level API for RTL8367C
  * Feature : Port security related functions

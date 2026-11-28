@@ -8,7 +8,7 @@
  * available at https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
  *
  * $Revision: 38651 $
- * $Date: 2016-02-27 14:32:56 +0800 (周三, 17 四月 2016) $
+ * $Date: 2016-02-27 14:32:56 +0800 $
  *
  * Purpose : RTL8367C switch high-level API for RTL8367C
  * Feature : I2C related functions

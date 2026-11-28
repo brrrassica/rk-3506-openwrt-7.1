@@ -8,7 +8,7 @@
  * available at https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
  *
  * $Revision: 48989 $
- * $Date: 2014-07-01 15:45:24 +0800 (週二, 01 七月 2014) $
+ * $Date: 2014-07-01 15:45:24 +0800 $
  *
  * Purpose : RTL8370 switch high-level API for RTL8367C
  * Feature :

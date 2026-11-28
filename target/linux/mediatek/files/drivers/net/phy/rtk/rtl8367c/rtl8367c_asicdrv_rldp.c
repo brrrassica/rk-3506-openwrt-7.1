@@ -8,7 +8,7 @@
  * available at https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
  *
  * $Revision: 42321 $
- * $Date: 2013-08-26 13:51:29 +0800 (週一, 26 八月 2013) $
+ * $Date: 2013-08-26 13:51:29 +0800 $
  *
  * Purpose : RTL8367C switch high-level API for RTL8367C
  * Feature : RLDP related functions

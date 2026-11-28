@@ -145,7 +145,7 @@ index 7f3dccc39..6017be15f 100644
 + * a YT8512 PHY). Mainline dwmac-rk has full rk3506 RMII glue. The board's two
 + * ports: gmac0 reset on GPIO0_PA0, gmac1 reset on GPIO0_PC4 (both active-low);
 + * each PHY is a generic C22 device at mdio addr 1. Enable both so either RJ45
-+ * links (vendor image证实双口都在用).
++ * links (vendor image confirms both ports are in use).
 + */
 +&gmac0 {
 +	phy-mode = "rmii";

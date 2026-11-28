@@ -8,7 +8,7 @@
  * available at https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
  *
  * $Revision: 75783 $
- * $Date: 2017-02-13 14:54:53 +0800 (週一, 13 二月 2017) $
+ * $Date: 2017-02-13 14:54:53 +0800 $
  *
  * Purpose : RTK switch high-level API for RTL8367/RTL8367C
  * Feature : Here is a list of all functions and variables in 1X module.

@@ -8,7 +8,7 @@
  * available at https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
  *
  * $Revision: 39583 $
- * $Date: 2013-05-20 16:59:23 +0800 (星期一, 20 五月 2013) $
+ * $Date: 2013-05-20 16:59:23 +0800 $
  *
  * Purpose : RTK switch high-level API for RTL8367/RTL8367C
  * Feature : Here is a list of all functions and variables in time module.

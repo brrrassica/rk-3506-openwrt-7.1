@@ -8,7 +8,7 @@
  * available at https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
  *
  * $Revision: 64716 $
- * $Date: 2015-12-31 16:31:55 +0800 (週四, 31 十二月 2015) $
+ * $Date: 2015-12-31 16:31:55 +0800 $
  *
  * Purpose : RTL8367C switch high-level API for RTL8367C
  * Feature : RMA related functions

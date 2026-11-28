@@ -1,46 +1,46 @@
 #!/bin/bash
 #
-# flash-test.sh - RK3506 OpenWrt 固件刷机与启动测试脚本
+# flash-test.sh - Flash and boot-test helper for RK3506 OpenWrt images
 #
-# 功能：
-#   1. 自动刷写 eMMC 固件（通过 upgrade_tool）
-#   2. 监听串口输出，验证系统启动
-#   3. 保存启动日志
+# Features:
+#   1. Flash an eMMC image via upgrade_tool
+#   2. Monitor serial output to verify boot
+#   3. Save boot logs
 #
-# 使用：
-#   ./scripts/flash-test.sh                         # 刷写 squashfs 镜像
-#   ./scripts/flash-test.sh -f ext4                  # 刷写 ext4 镜像
-#   ./scripts/flash-test.sh -m monitor-only          # 仅串口监控
-#   ./scripts/flash-test.sh -h                       # 查看帮助
+# Usage:
+#   ./scripts/flash-test.sh                         # Flash squashfs image
+#   ./scripts/flash-test.sh -f ext4                  # Flash ext4 image
+#   ./scripts/flash-test.sh -m monitor-only          # Serial monitor only
+#   ./scripts/flash-test.sh -h                       # Show help
 #
 
 set -euo pipefail
 
 # ============================================================
-# 配置参数（可按需修改）
+# Configuration (edit as needed)
 # ============================================================
 SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 FW_DIR="${SCRIPT_DIR}/bin/targets/rockchip/rk3506"
 LOADER_DIR="${SCRIPT_DIR}"
 LOADER_DIR2="${SCRIPT_DIR}/staging_dir/target-arm_cortex-a7+vfpv4_musl_eabi/image"
 
-# 默认使用 squashfs 镜像
+# Default: squashfs image
 IMAGE_NAME="openwrt-rockchip-rk3506-hzhy_mini_evm_emmc-squashfs-emmc.img"
-# upgrade_tool DB 需要 Download Loader 格式（文件头 "LDR "），
-# 而非 rksd 格式（文件头 "RKCP"）的 idbloader.img。
-# rk3506_spl_loader_v1.04.110.bin 是预制的 USB 下载 loader。
+# upgrade_tool DB requires Download Loader format ("LDR " header),
+# not the rksd format ("RKCP" header) used by idbloader.img.
+# rk3506_spl_loader_v1.04.110.bin is the prebuilt USB download loader.
 LOADER_NAME="rk3506_spl_loader_v1.04.110.bin"
 
-# 串口配置
+# Serial settings
 SERIAL_DEV="${SERIAL_DEV:-/dev/ttyUSB0}"
 SERIAL_BAUD="${SERIAL_BAUD:-1500000}"
 LOG_DIR="${SCRIPT_DIR}/logs"
 
-# upgrade_tool 路径
+# upgrade_tool path
 UPGRADE_TOOL="${UPGRADE_TOOL:-upgrade_tool}"
 
 # ============================================================
-# 颜色输出
+# Colors
 # ============================================================
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -54,36 +54,36 @@ error()   { echo -e "${RED}[ERROR]${NC} $*"; }
 header()  { echo -e "\n${CYAN}══════════════════════════════════════════════${NC}"; echo -e "${CYAN}  $*${NC}"; echo -e "${CYAN}══════════════════════════════════════════════${NC}\n"; }
 
 # ============================================================
-# 帮助
+# Help
 # ============================================================
 usage() {
     cat <<EOF
-RK3506 OpenWrt 刷机与启动测试脚本
+RK3506 OpenWrt flash and boot-test script
 
-用法: $0 [选项]
+Usage: $0 [options]
 
-选项:
-  -f <ext4|squashfs>   选择固件类型（默认: squashfs）
-  -m monitor-only      仅启动串口监控，不刷机
-  -p <串口设备>         指定串口设备（默认: /dev/ttyUSB0）
-  -b <波特率>           指定串口波特率（默认: 1500000）
-  -l <loader路径>       指定 loader 文件路径
-  -i <镜像路径>         指定固件镜像路径
-  -s                   跳过刷机，仅验证镜像文件
-  -h                   显示帮助信息
+Options:
+  -f <ext4|squashfs>   Firmware type (default: squashfs)
+  -m monitor-only      Serial monitor only (no flashing)
+  -p <serial_device>   Serial device (default: /dev/ttyUSB0)
+  -b <baud_rate>       Serial baud rate (default: 1500000)
+  -l <loader_path>     Path to loader file
+  -i <image_path>      Path to firmware image
+  -s                   Skip flashing; only validate image files
+  -h                   Show this help
 
-示例:
-  $0                           # 刷写 squashfs 镜像并监控启动
-  $0 -f ext4                   # 刷写 ext4 镜像并监控启动
-  $0 -m monitor-only           # 仅串口监控
-  $0 -p /dev/ttyUSB1 -b 115200 # 指定不同串口和波特率
+Examples:
+  $0                           # Flash squashfs image and monitor boot
+  $0 -f ext4                   # Flash ext4 image and monitor boot
+  $0 -m monitor-only           # Serial monitor only
+  $0 -p /dev/ttyUSB1 -b 115200 # Use a different serial port/baud
 
 EOF
     exit 0
 }
 
 # ============================================================
-# 参数解析
+# Argument parsing
 # ============================================================
 FW_TYPE="squashfs"
 ACTION="flash-and-monitor"
@@ -104,22 +104,22 @@ while getopts "f:mp:b:l:i:sh" opt; do
 done
 
 # ============================================================
-# 前置检查
+# Prerequisites
 # ============================================================
 check_prerequisites() {
-    header "检查运行环境"
+    header "Check environment"
 
-    # 检查 upgrade_tool
+    # Check upgrade_tool
     if ! command -v "${UPGRADE_TOOL}" &>/dev/null; then
-        error "未找到 upgrade_tool！请先安装。"
-        echo "  安装方法："
+        error "upgrade_tool not found. Please install it."
+        echo "  Install:"
         echo "    wget https://github.com/rockchip-linux/rkdeveloptool/releases/... "
-        echo "    或从 Rockchip 官方获取 upgrade_tool"
+        echo "    Or obtain upgrade_tool from Rockchip."
         exit 1
     fi
     info "upgrade_tool: $(command -v "${UPGRADE_TOOL}")"
 
-    # 检查串口工具
+    # Check serial tools
     local serial_tool=""
     for tool in picocom screen tio minicom; do
         if command -v "$tool" &>/dev/null; then
@@ -128,15 +128,15 @@ check_prerequisites() {
         fi
     done
     if [ -z "$serial_tool" ]; then
-        warn "未找到串口终端工具，建议安装："
-        echo "    sudo apt install picocom   # 推荐"
+        warn "No serial terminal tool found. Install one of:"
+        echo "    sudo apt install picocom   # recommended"
         echo "    sudo apt install screen"
         echo "    sudo apt install tio"
     else
-        info "串口工具: ${serial_tool}"
+        info "Serial tool: ${serial_tool}"
     fi
 
-    # 检查必要文件
+    # Check required files
     if [ "${ACTION}" != "monitor-only" ]; then
         local loader=""
         if [ -n "${LOADER_OVERRIDE:-}" ]; then
@@ -146,11 +146,11 @@ check_prerequisites() {
         elif [ -f "${LOADER_DIR2}/${LOADER_NAME}" ]; then
             loader="${LOADER_DIR2}/${LOADER_NAME}"
         else
-            error "loader 文件不存在！"
-            echo "  查找位置:"
+            error "Loader file not found!"
+            echo "  Searched in:"
             echo "    ${LOADER_DIR}/${LOADER_NAME}"
             echo "    ${LOADER_DIR2}/${LOADER_NAME}"
-            echo "  请确认文件 ${LOADER_NAME} 存在于项目根目录。"
+            echo "  Ensure ${LOADER_NAME} exists in the project root directory."
             exit 1
         fi
         info "Loader: ${loader} ($(du -h "$loader" | cut -f1))"
@@ -163,26 +163,26 @@ check_prerequisites() {
         fi
 
         if [ ! -f "$image" ]; then
-            # 尝试 .img.gz
+            # Try .img.gz
             if [ -f "${image}.gz" ]; then
-                info "发现压缩镜像: ${image}.gz，解压中..."
+                info "Found compressed image: ${image}.gz, extracting..."
                 gunzip -kf "${image}.gz"
             else
-                error "镜像文件不存在: ${image}"
-                echo "  可用镜像："
-                ls -1 "${FW_DIR}"/*.img* 2>/dev/null || echo "  (无)"
+                error "Image file not found: ${image}"
+                echo "  Available images:"
+                ls -1 "${FW_DIR}"/*.img* 2>/dev/null || echo "  (none)"
                 exit 1
             fi
         fi
-        info "固件镜像: ${image} ($(du -h "$image" | cut -f1))"
+        info "Firmware image: ${image} ($(du -h "$image" | cut -f1))"
     fi
 }
 
 # ============================================================
-# 刷写固件
+# Flash firmware
 # ============================================================
 flash_firmware() {
-    header "刷写固件到 eMMC"
+    header "Flash firmware to eMMC"
 
     local loader=""
     if [ -n "${LOADER_OVERRIDE:-}" ]; then
@@ -192,7 +192,7 @@ flash_firmware() {
     elif [ -f "${LOADER_DIR2}/${LOADER_NAME}" ]; then
         loader="${LOADER_DIR2}/${LOADER_NAME}"
     else
-        error "loader 文件不存在！"
+        error "Loader file not found!"
         exit 1
     fi
     local image=""
@@ -202,86 +202,86 @@ flash_firmware() {
         image="${FW_DIR}/openwrt-rockchip-rk3506-hzhy_mini_evm_emmc-${FW_TYPE}-emmc.img"
     fi
 
-    # 检查是否为 raw image（非 MBR/GPT 说明不对）
+    # Sanity check: should be a raw image (not an MBR/GPT disk image layout expected here)
     if ! file "$image" | grep -qE "DOS/MBR boot sector|GPT"; then
-        warn "镜像可能不是原始 eMMC 镜像，请确认："
+        warn "Image may not be a raw eMMC image; please verify:"
         file "$image"
     fi
 
-    # 步骤 1: 列出设备
-    info "查看当前连接的设备..."
+    # Step 1: list devices
+    info "Checking connected devices..."
     ${UPGRADE_TOOL} LD || true
 
-    # 步骤 2: 下载 Loader
+    # Step 2: download loader
     echo ""
-    info "步骤 1/3: 下载 Loader 到设备..."
-    info "注意: 需要 sudo 权限访问 USB 设备"
+    info "Step 1/3: Download loader to device..."
+    info "Note: sudo may be required for USB access"
     if ! sudo ${UPGRADE_TOOL} DB "${loader}"; then
-        error "下载 Loader 失败！"
-        echo "  可能原因："
-        echo "    1. 设备未进入 Maskrom/Loader 模式"
-        echo "    2. USB 连接不稳定"
-        echo "    3. 当前用户无权限（尝试 sudo）"
+        error "Failed to download loader!"
+        echo "  Possible causes:"
+        echo "    1. Device not in Maskrom/Loader mode"
+        echo "    2. Unstable USB connection"
+        echo "    3. Insufficient permissions (try sudo)"
         echo ""
-        echo "  请确认："
-        echo "    - 按住 RECOVERY 按钮"
-        echo "    - 连接 USB"
-        echo "    - 上电"
-        echo "    - 3 秒后松开 RECOVERY"
-        echo "    - 运行 '${UPGRADE_TOOL} LD' 查看设备"
+        echo "  Checklist:"
+        echo "    - Hold RECOVERY button"
+        echo "    - Connect USB"
+        echo "    - Power on"
+        echo "    - Release RECOVERY after ~3 seconds"
+        echo "    - Run '${UPGRADE_TOOL} LD' to list devices"
         exit 1
     fi
-    info "Loader 下载成功！"
+    info "Loader downloaded successfully."
 
-    # 步骤 3: 写入完整镜像
+    # Step 3: write full image
     echo ""
-    info "步骤 2/3: 写入 eMMC 镜像（这可能需要几分钟）..."
-    info "镜像大小: $(du -h "$image" | cut -f1)"
-    info "开始写入..."
+    info "Step 2/3: Writing eMMC image (this may take several minutes)..."
+    info "Image size: $(du -h "$image" | cut -f1)"
+    info "Writing..."
 
     if ! sudo ${UPGRADE_TOOL} WL 0 "${image}"; then
-        error "写入镜像失败！"
+        error "Failed to write image!"
         exit 1
     fi
-    info "镜像写入成功！"
+    info "Image written successfully."
 
-    # 步骤 4: 复位设备
+    # Step 4: reset device
     echo ""
-    info "步骤 3/3: 复位设备..."
+    info "Step 3/3: Resetting device..."
     if ! sudo ${UPGRADE_TOOL} RD; then
-        warn "复位命令发送失败，请手动复位开发板。"
+        warn "Reset command failed; please reset the board manually."
     else
-        info "设备已复位，请拔掉 USB 线，使用 DC 电源启动。"
+        info "Device reset. Unplug USB and boot from DC power."
     fi
 
     echo ""
-    info "刷机完成！"
+    info "Flashing complete."
 }
 
 # ============================================================
-# 串口启动监控
+# Serial boot monitor
 # ============================================================
 monitor_serial() {
-    header "串口启动监控"
-    info "设备:   ${SERIAL_DEV}"
-    info "波特率: ${SERIAL_BAUD}"
-    info "日志:   ${LOG_DIR}/boot-$(date +%Y%m%d-%H%M%S).log"
+    header "Serial boot monitor"
+    info "Device:   ${SERIAL_DEV}"
+    info "Baud:     ${SERIAL_BAUD}"
+    info "Log:      ${LOG_DIR}/boot-$(date +%Y%m%d-%H%M%S).log"
     echo ""
 
-    # 检查串口是否存在
+    # Check serial device exists
     if [ ! -e "${SERIAL_DEV}" ]; then
-        error "串口设备不存在: ${SERIAL_DEV}"
-        echo "  请确认："
-        echo "    - USB 转串口模块已连接"
-        echo "    - 使用 'ls -l /dev/ttyUSB*' 查看设备"
-        echo "    - 当前用户是否在 dialout 组？运行: sudo usermod -aG dialout \$USER"
+        error "Serial device not found: ${SERIAL_DEV}"
+        echo "  Checklist:"
+        echo "    - USB serial adapter is connected"
+        echo "    - Check devices with 'ls -l /dev/ttyUSB*'"
+        echo "    - Is your user in the dialout group? Run: sudo usermod -aG dialout $USER"
         exit 1
     fi
 
-    # 检查串口是否被占用
+    # Check if serial port is in use
     if command -v lsof &>/dev/null; then
         if lsof "${SERIAL_DEV}" &>/dev/null; then
-            error "串口 ${SERIAL_DEV} 已被其他进程占用！"
+            error "Serial port ${SERIAL_DEV} is in use by another process!"
             lsof "${SERIAL_DEV}"
             exit 1
         fi
@@ -290,78 +290,78 @@ monitor_serial() {
     mkdir -p "${LOG_DIR}"
     local logfile="${LOG_DIR}/boot-$(date +%Y%m%d-%H%M%S).log"
 
-    info "等待开发板启动...（开发板上电后即可看到日志）"
-    info "按 Ctrl+C 停止监控"
+    info "Waiting for board boot output (power on the board to see logs)..."
+    info "Press Ctrl+C to stop monitoring"
     echo ""
 
-    # 选择可用的串口工具
+    # Choose available serial tool
     if command -v tio &>/dev/null; then
-        # tio: 支持日志记录，体验好
+        # tio: logging support, good UX
         tio -b "${SERIAL_BAUD}" --log "${logfile}" "${SERIAL_DEV}"
     elif command -v picocom &>/dev/null; then
-        # picocom: 经典工具，通过 tee 记录日志
+        # picocom: classic tool, log via tee
         picocom -b "${SERIAL_BAUD}" -d 8 -p n -f n "${SERIAL_DEV}" \
             2>&1 | tee "${logfile}"
-        # 注: picocom 退出时会结束 tee，日志仍会保存
+        # Note: when picocom exits tee ends; log file remains saved
     elif command -v screen &>/dev/null; then
-        # screen: 内置日志功能
-        info "启动 screen，日志将保存到 ${logfile}"
+        # screen: built-in logging
+        info "Starting screen; log will be saved to ${logfile}"
         screen -L -Logfile "${logfile}" "${SERIAL_DEV}" "${SERIAL_BAUD}"
     elif command -v minicom &>/dev/null; then
-        # minicom: 配置捕获日志
-        info "启动 minicom，请按 Ctrl+A -> L 开启日志捕获"
+        # minicom: configure capture logging
+        info "Starting minicom: press Ctrl+A then L to enable log capture"
         minicom -D "${SERIAL_DEV}" -b "${SERIAL_BAUD}"
     else
-        # 使用 stty + cat 最小化方案
-        info "使用 stty + cat 原始模式..."
+        # Minimal fallback: stty + cat
+        info "Using raw mode via stty + cat..."
         stty -F "${SERIAL_DEV}" "${SERIAL_BAUD}" cs8 -cstopb -parenb
         cat "${SERIAL_DEV}" | tee "${logfile}"
     fi
 
     echo ""
-    info "启动日志已保存: ${logfile}"
+    info "Boot log saved to: ${logfile}"
 }
 
 # ============================================================
-# 验证镜像完整性
+# Verify image integrity
 # ============================================================
 verify_image() {
-    header "验证固件镜像"
+    header "Verify firmware images"
 
     local sha256_file="${FW_DIR}/sha256sums"
     if [ ! -f "$sha256_file" ]; then
-        warn "未找到 sha256sums 校验文件，跳过校验"
+        warn "sha256sums file not found; skipping verification"
         return
     fi
 
-    info "使用 sha256sums 校验镜像..."
+    info "Verifying images with sha256sums..."
     cd "${FW_DIR}"
     if grep -E "emmc" "${sha256_file}" | sha256sum -c --ignore-missing 2>/dev/null; then
-        info "校验通过 ✓"
+        info "Verification passed"
     else
-        warn "部分镜像校验失败，请检查文件完整性"
+        warn "Some checksums failed; check file integrity"
     fi
     cd "${SCRIPT_DIR}"
 }
 
 # ============================================================
-# 启动后自动测试函数（通过串口发送命令）
+# Post-boot automated test helpers (send commands over serial)
 # ============================================================
-# 注意：此功能需要 expect 工具
+# Requires the expect tool
 auto_test_after_boot() {
-    header "自动功能测试（登录后）"
+    header "Automated checks (after login)"
 
     if ! command -v expect &>/dev/null; then
-        warn "未安装 expect，跳过自动测试"
-        echo "  安装: sudo apt install expect"
+        warn "expect not installed; skipping automated tests"
+        echo "  Install: sudo apt install expect"
         return
     fi
 
     local logfile="$1"
-    info "等待系统启动完成（约 60 秒）..."
+    info "Waiting for system to finish booting (~60s)..."
     sleep 60
 
-    info "发送测试命令..."
+    info "Sending test commands..."
     expect <<-EOF
         set timeout 30
         spawn picocom -b ${SERIAL_BAUD} ${SERIAL_DEV}
@@ -384,21 +384,21 @@ auto_test_after_boot() {
                 send "exit\r"
             }
             timeout {
-                puts "超时：未检测到系统启动"
+                puts "Timeout: system boot not detected"
             }
         }
 EOF
-    info "自动测试完成"
+    info "Automated tests finished"
 }
 
 # ============================================================
-# 主流程
+# Main flow
 # ============================================================
 main() {
     echo ""
     echo -e "${CYAN}▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓${NC}"
-    echo -e "${CYAN}▓${NC}  RK3506 OpenWrt 刷机与启动测试工具                    ${CYAN}▓${NC}"
-    echo -e "${CYAN}▓${NC}  固件: HZHY RK3506SP MiniEVM (eMMC)                   ${CYAN}▓${NC}"
+    echo -e "${CYAN}▓${NC}  RK3506 OpenWrt flash and boot-test tool                   ${CYAN}▓${NC}"
+    echo -e "${CYAN}▓${NC}  Board: HZHY RK3506SP MiniEVM (eMMC)                       ${CYAN}▓${NC}"
     echo -e "${CYAN}▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓${NC}"
     echo ""
 
@@ -414,12 +414,12 @@ main() {
                 monitor_serial
             else
                 echo ""
-                warn "请确保开发板已进入 Maskrom/Loader 模式！"
-                warn "操作方法：按住 RECOVERY 按钮 → 连接 USB → 上电 → 3秒后松开"
+                warn "Ensure the board is in Maskrom/Loader mode!"
+                warn "Steps: hold RECOVERY -> connect USB -> power on -> release after ~3s"
                 echo ""
-                read -r -p "开发板已进入 Maskrom 模式？[y/N] " confirm
+                read -r -p "Is the board in Maskrom mode? [y/N] " confirm
                 if [[ ! "$confirm" =~ ^[yY] ]]; then
-                    info "已取消刷机，如需仅串口监控请使用 -m 参数"
+                    info "Aborted. Use -m for serial monitor only."
                     exit 0
                 fi
 
@@ -427,12 +427,12 @@ main() {
                 flash_firmware
 
                 echo ""
-                info "刷机完成！请按以下步骤操作："
-                echo "  1. 拔掉 USB 线"
-                echo "  2. 用 DC 电源适配器给开发板上电"
-                echo "  3. 连接串口线（${SERIAL_DEV}, ${SERIAL_BAUD} baud）"
+                info "Flashing done. Next steps:"
+                echo "  1. Unplug USB"
+                echo "  2. Power the board from a DC adapter"
+                echo "  3. Connect serial (${SERIAL_DEV}, ${SERIAL_BAUD} baud)"
                 echo ""
-                read -r -p "准备启动监控？[Y/n] " start_mon
+                read -r -p "Start serial monitor now? [Y/n] " start_mon
                 if [[ ! "$start_mon" =~ ^[nN] ]]; then
                     monitor_serial
                 fi

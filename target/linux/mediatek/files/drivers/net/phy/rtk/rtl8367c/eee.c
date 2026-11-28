@@ -8,7 +8,7 @@
  * available at https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
  *
  * $Revision: 48156 $
- * $Date: 2014-05-29 16:39:06 +0800 (週四, 29 五月 2014) $
+ * $Date: 2014-05-29 16:39:06 +0800 $
  *
  * Purpose : RTK switch high-level API for RTL8367/RTL8367C
  * Feature : Here is a list of all functions and variables in EEE module.

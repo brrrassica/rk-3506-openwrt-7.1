@@ -8,7 +8,7 @@
  * available at https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
  *
  * $Revision: 63932 $
- * $Date: 2015-12-08 14:06:29 +0800 (周二, 08 十二月 2015) $
+ * $Date: 2015-12-08 14:06:29 +0800 $
  *
  * Purpose : RTK switch high-level API for RTL8367/RTL8367C
  * Feature : Here is a list of all functions and variables in i2c module.
