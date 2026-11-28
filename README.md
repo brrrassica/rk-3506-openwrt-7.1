@@ -13,26 +13,26 @@ Sunshine!
 
 ---
 
-## 🔧 Rockchip RK3506 支持（测试阶段）
+## Rockchip RK3506 support (experimental)
 
-> ⚠️ 本仓库是 **第一份** 基于 OpenWrt 的 RK3506 构建尝试，当前处于**早期测试阶段**，尚不完善，不可用于生产环境。
+> Warning: This repository includes **experimental** RK3506 support and is **not production-ready**.
 
-### 支持的设备
+### Supported devices
 
-| SoC | 设备 | 状态 |
-|-----|------|------|
-| RK3506 (32位 ARM Cortex-A7) | HZ-RK3506SP MiniEVM (EMMC) | 🧪 测试中 |
-| RK3506 (32位 ARM Cortex-A7) | HZ-RK3506SP MiniEVM (NAND) | 🧪 测试中 |
-| RK3506 (32位 ARM Cortex-A7) | Luckfox Lyra Pi W | 🔲 待适配 |
-| RK3506 (32位 ARM Cortex-A7) | ArmSoM Forge1 | 🔲 待适配 |
+| SoC | Device | Status |
+|-----|--------|--------|
+| RK3506 (32-bit ARM Cortex-A7) | HZ-RK3506SP MiniEVM (eMMC) | Testing |
+| RK3506 (32-bit ARM Cortex-A7) | HZ-RK3506SP MiniEVM (NAND) | Testing |
+| RK3506 (32-bit ARM Cortex-A7) | Luckfox Lyra Pi W | Planned |
+| RK3506 (32-bit ARM Cortex-A7) | ArmSoM Forge1 | Planned |
 
-> 详细说明请参见 [target/linux/rockchip/rk3506/README.md](target/linux/rockchip/rk3506/README.md)
+For details, see [target/linux/rockchip/rk3506/README.md](target/linux/rockchip/rk3506/README.md).
 
 ---
 
-## 🙏 鸣谢
+## Acknowledgements
 
-感谢 **北京合众恒跃科技有限公司** (HZHY Technology Co., Ltd.) 赠送一块开发板用于本项目开发与测试。
+Thanks to **HZHY Technology Co., Ltd.** for providing development boards used for this project.
 
 ![HZHY](doc/hzyh.png)
 
@@ -49,12 +49,6 @@ image usable to migrate from a vendor stock firmware to OpenWrt, try the
 
 If your device is supported, please follow the **Info** link to see install
 instructions or consult the support resources listed below.
-
-## 
-
-An advanced user may require additional or specific package. (Toolchain, SDK, ...) For everything else than simple firmware download, try the wiki download page:
-
-* [OpenWrt Wiki Download](https://openwrt.org/downloads)
 
 ## Development
 

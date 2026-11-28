@@ -1,6 +1,6 @@
 #!/bin/bash
-# HZ-RK3506SP MiniEVM 自动刷机测试脚本
-# 用法: bash flash_and_test.sh
+# HZ-RK3506SP MiniEVM automatic flash script
+# Usage: bash flash_and_test.sh
 
 set -e
 
@@ -20,37 +20,37 @@ if [ ! -f "${LOADER}" ]; then
 fi
 
 echo "============================================"
-echo " HZ-RK3506SP MiniEVM 刷机脚本"
+echo " HZ-RK3506SP MiniEVM flash script"
 echo "============================================"
 echo ""
-echo "镜像: ${EMMC_IMG}"
+echo "Image: ${EMMC_IMG}"
 echo "Loader: ${LOADER}"
 echo ""
 
 # Step 1: Check files
 if [ ! -f "${LOADER}" ]; then
-    echo "❌ Loader 不存在: ${LOADER}"
+    echo "Loader not found: ${LOADER}"
     exit 1
 fi
 if [ ! -f "${EMMC_IMG}" ]; then
-    echo "❌ 镜像不存在: ${EMMC_IMG}"
+    echo "Image not found: ${EMMC_IMG}"
     exit 1
 fi
-echo "✅ 文件检查通过"
+echo "Files OK"
 echo ""
 
 # Step 2: Wait for Maskrom
-echo "⏳ 等待设备进入 Maskrom 模式..."
-echo "   操作: 按住 RECOVERY 键 → USB 上电 → 松开 RECOVERY"
+echo "Waiting for device in Maskrom mode..."
+echo "  Action: hold RECOVERY, plug USB power, release RECOVERY"
 echo ""
 for i in $(seq 1 30); do
     DEV_COUNT=$(sudo upgrade_tool LD 2>/dev/null | grep -c "DevNo" || true)
     if [ "${DEV_COUNT}" -gt 0 ]; then
-        echo "✅ 检测到设备 (Maskrom 模式)"
+        echo "Device detected (Maskrom mode)"
         break
     fi
     if [ $i -eq 30 ]; then
-        echo "❌ 超时: 未检测到设备，请检查 USB 连接和 RECOVERY 按键"
+        echo "Timeout: no device detected. Check USB connection and RECOVERY button."
         exit 1
     fi
     sleep 2
@@ -59,33 +59,33 @@ done
 echo ""
 
 # Step 3: Download loader
-echo "📥 下载 Loader..."
+echo "Downloading loader..."
 sudo upgrade_tool DB "${LOADER}"
-echo "✅ Loader 下载完成"
+echo "Loader downloaded"
 
 # Step 4: Write image
-echo "📀 写入 eMMC 镜像 (176MB，约需 30 秒)..."
+echo "Writing eMMC image (176 MB, may take ~30s)..."
 sudo upgrade_tool WL 0 "${EMMC_IMG}"
-echo "✅ 镜像写入完成"
+echo "Image written"
 
 # Step 5: Reset
-echo "🔄 复位设备..."
+echo "Resetting device..."
 sudo upgrade_tool RD
-echo "✅ 复位完成"
+echo "Reset done"
 
 echo ""
 echo "============================================"
-echo " 刷机完成！"
+echo " Flash complete."
 echo "============================================"
 echo ""
-echo "下一步:"
-echo " 1. 拔掉 USB 线"
-echo " 2. 接 DC 12V 电源"
-echo " 3. 连接串口 (115200 8N1)"
-echo " 4. 观察启动日志"
+echo "Next steps:"
+echo " 1. Unplug USB"
+echo " 2. Power via DC 12V"
+echo " 3. Connect serial (115200 8N1)"
+echo " 4. Watch boot logs"
 echo ""
-echo "串口连接命令:"
+echo "Serial commands:"
 echo "  sudo picocom -b 115200 /dev/ttyUSB0"
-echo "  或"
+echo "  or"
 echo "  sudo minicom -D /dev/ttyUSB0"
 echo ""
