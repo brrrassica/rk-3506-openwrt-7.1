@@ -48,7 +48,8 @@
 		firmware-name = "rk3506-m0.elf";
 		clocks = <&cru HCLK_M0>, <&cru STCLK_M0>,
 			 <&cru PCLK_TIMER>, <&cru CLK_TIMER0_CH5>,
-			 <&cru SCLK_UART4>, <&cru PCLK_UART4>;
+			 <&cru SCLK_UART4>, <&cru PCLK_UART4>,
+			 <&cru CLK_SPI1>, <&cru PCLK_SPI1>;
 		clock-names = "hclk_m0", "stclk_m0",
 			      "pclk_timer", "clk_timer0_ch5",
 			      "sclk_uart4", "pclk_uart4";
