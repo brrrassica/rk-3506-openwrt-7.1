@@ -81,7 +81,7 @@ static int rk3506_mbox_send_data(struct mbox_chan *chan, void *data)
 
 	status = readl_relaxed(mb->base + A2B_STATUS);
 	if (status & ST_TX_DONE) {
-		dev_err(&chan->mbox->dev, "mailbox busy (TX_DONE pending)\n");
+		dev_err(chan->mbox->dev, "mailbox busy (TX_DONE pending)\n");
 		return -EBUSY;
 	}
 

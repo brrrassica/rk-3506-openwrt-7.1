@@ -160,7 +160,7 @@ static const struct file_operations m0mbox_fops = {
 	.read		= m0mbox_read,
 	.write		= m0mbox_write,
 	.poll		= m0mbox_poll,
-	.llseek		= no_llseek,
+	/* .llseek removed — no_llseek is implicit for fops without lseek */
 };
 
 static int m0mbox_probe(struct platform_device *pdev)
@@ -202,13 +202,12 @@ static int m0mbox_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int m0mbox_remove(struct platform_device *pdev)
+static void m0mbox_remove(struct platform_device *pdev)
 {
 	struct m0mbox *mb = platform_get_drvdata(pdev);
 
 	misc_deregister(&mb->misc);
 	mbox_free_channel(mb->chan);
-	return 0;
 }
 
 static const struct of_device_id m0mbox_match[] = {

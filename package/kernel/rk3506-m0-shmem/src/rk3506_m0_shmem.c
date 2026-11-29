@@ -64,7 +64,7 @@ static int m0_shmem_mmap(struct file *filp, struct vm_area_struct *vma)
 	 * Noncached, not writecombine: the cross-core protocol relies on
 	 * store ordering (tx_cmd/tx_data before the tx_seq bump), and
 	 * the traffic is a few words, so uncached costs nothing. */
-	vma->vm_flags |= VM_IO | VM_PFNMAP | VM_DONTEXPAND | VM_DONTDUMP;
+	vm_flags_set(vma, VM_IO | VM_PFNMAP | VM_DONTEXPAND | VM_DONTDUMP);
 	vma->vm_page_prot = pgprot_noncached(vma->vm_page_prot);
 
 	return remap_pfn_range(vma, vma->vm_start, mem->phys >> PAGE_SHIFT,
@@ -145,12 +145,11 @@ static int m0_shmem_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int m0_shmem_remove(struct platform_device *pdev)
+static void m0_shmem_remove(struct platform_device *pdev)
 {
 	device_remove_file(&pdev->dev, &dev_attr_size);
 	misc_deregister(&m0_shmem_misc);
 	g_shmem = NULL;
-	return 0;
 }
 
 static const struct of_device_id m0_shmem_match[] = {

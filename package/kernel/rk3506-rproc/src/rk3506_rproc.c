@@ -282,7 +282,7 @@ static void * my_da_to_va(struct rproc * rproc, u64 da, size_t len, bool * is_io
   }
   else
   {
-    dev_err(&rproc->dev, "Invalid rproc address: 0x%08X, len=%d", (uint32_t)da, len);
+    dev_err(&rproc->dev, "Invalid rproc address: 0x%08X, len=%zu", (uint32_t)da, len);
     va = NULL;
   }
 
@@ -474,7 +474,7 @@ static void rk3506_rproc_shutdown(struct platform_device * pdev)
 	//clk_bulk_disable_unprepare(mcu->num_clks, mcu->clks);
 }
 
-static int rk3506_rproc_remove(struct platform_device * pdev)
+static void rk3506_rproc_remove(struct platform_device * pdev)
 {
   struct rproc *   rproc = platform_get_drvdata(pdev);
   rk3506_mcu_t *   mcu = rproc->priv;
@@ -488,7 +488,6 @@ static int rk3506_rproc_remove(struct platform_device * pdev)
 
   rproc_del(rproc);
   rproc_free(rproc);
-  return 0;
 }
 
 static const struct of_device_id rk3506_rproc_match[] =
