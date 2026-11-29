@@ -66,6 +66,7 @@
 struct rk3506_mbox {
 	struct mbox_controller mbox;
 	void __iomem *base;
+	struct clk *pclk;
 	struct rk3506_mbox_msg msg;	/* last RX message */
 };
 
@@ -156,6 +157,12 @@ static int rk3506_mbox_probe(struct platform_device *pdev)
 	mb = devm_kzalloc(&pdev->dev, sizeof(*mb), GFP_KERNEL);
 	if (!mb)
 		return -ENOMEM;
+
+	/* the DT node lists pclk_mailbox; keep it ungated while bound */
+	mb->pclk = devm_clk_get_enabled(&pdev->dev, "pclk_mailbox");
+	if (IS_ERR(mb->pclk))
+		return dev_err_probe(&pdev->dev, PTR_ERR(mb->pclk),
+				     "failed to enable pclk_mailbox\n");
 
 	mb->base = devm_platform_ioremap_resource(pdev, 0);
 	if (IS_ERR(mb->base))

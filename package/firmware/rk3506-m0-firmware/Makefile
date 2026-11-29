@@ -60,6 +60,8 @@ define Package/rk3506-m0-firmware/install
 	$(INSTALL_BIN) ./files/etc/init.d/rk3506-m0 $(1)/etc/init.d/
 	$(INSTALL_DIR) $(1)/etc/config
 	$(INSTALL_CONF) ./files/etc/config/rk3506-m0 $(1)/etc/config/
+	$(INSTALL_DIR) $(1)/usr/bin
+	$(INSTALL_BIN) ./files/usr/bin/m0-e2e-test $(1)/usr/bin/
 endef
 
 $(eval $(call Package,rk3506-m0-firmware))

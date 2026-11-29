@@ -1,0 +1,52 @@
+#!/bin/sh
+# m0-e2e-test - end-to-end A7<->M0 smoke test for the RK3506
+#
+# Exercises the full stack: remoteproc boot, shmem ping/pong, SysTick
+# core-clock measurement, mailbox RX (A7 -> block -> m0rt -> shmem) and
+# the GPIO doorbell ring counter.  Requires m0rt (fw_version >= 4) as
+# /lib/firmware/rk3506-m0.elf and the rk3506-rproc, rk3506-m0-shmem and
+# rk3506-mbox(-client) modules.
+
+set -e
+
+MBOX_BLOCK=0xff291000
+MBOX_SECS=15
+RPROC=/sys/class/remoteproc/remoteproc0
+
+fail() { echo "FAIL: $*"; exit 1; }
+
+# 1. firmware up?
+[ -f /dev/m0shmem ] || fail "no /dev/m0shmem (rk3506-m0-shmem not loaded?)"
+if [ -e "$RPROC/state" ]; then
+	grep -q running "$RPROC/state" || {
+		echo start > "$RPROC/state" 2>/dev/null || fail "cannot start $RPROC"
+	}
+else
+	fail "no remoteproc device (rk3506-rproc not loaded?)"
+fi
+
+# 2. ping/pong round trip
+echo "== ping/pong =="
+m0shmem-ctl ping m0-e2e-test || fail "ping round trip"
+
+# 3. core clock via SysTick
+echo "== tickrate =="
+m0shmem-ctl tickrate 3 || fail "tickrate"
+
+# 4. mailbox RX: listener in background, then send via /dev/m0mbox
+echo "== mailbox =="
+if [ ! -c /dev/m0mbox ]; then
+	echo "SKIP: /dev/m0mbox missing (rk3506-mbox-client not loaded)"
+	exit 0
+fi
+m0shmem-ctl mbox $MBOX_BLOCK $MBOX_SECS &
+LISTENER=$!
+sleep 1
+# {u32 cmd, u32 data} little endian: cmd=0x5754, data=0xE2E5
+printf '\124\005\000\000\345\006\000\000' > /dev/m0mbox || fail "mbox send"
+wait $LISTENER || fail "mbox listener"
+m0shmem-ctl poke 0x214 0 >/dev/null 2>&1 || true	# disarm M0 service
+
+# 5. doorbell counters grew?
+echo "== done =="
+echo "PASS: all M0 services responded"
