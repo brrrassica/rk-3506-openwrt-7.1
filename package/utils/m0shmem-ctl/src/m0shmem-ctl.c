@@ -254,6 +254,8 @@ static void do_info(uint32_t *mem)
 		printf(" mbox-rx");
 	if (fw >= 5)
 		printf(" mbox-tx");
+	if (fw >= 6)
+		printf(" mbox-irq");
 	if (fw == 0)
 		printf(" none — is the M0 running m0rt/shmem_ping?");
 	printf("\n");

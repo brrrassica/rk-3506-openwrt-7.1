@@ -51,8 +51,9 @@ offsets are enforced by `_Static_assert` in the firmware.
 
 A7→M0: client `write()`s `{cmd, data}` to `/dev/m0mbox`; the controller
 writes `data<<32\|cmd` to the block's A2B_CMD/DAT (the combined 64-bit
-write is the trigger).  m0rt polls the half's STATUS bit1 (RX_DONE),
-acks, publishes to the window and pulses the doorbell.
+write is the trigger).  m0rt services the half interrupt-driven
+(M0 NVIC IRQ 22, MAILBOX_8MUX1 per the TRM; poll fallback), acks by
+writing RX_DONE back,
 
 M0→A7: `m0shmem-ctl mboxtx <cmd> <data>` (or any window writer) fills
 tx_cmd/tx_data and bumps tx_seq; m0rt mirrors the send into the B2A
