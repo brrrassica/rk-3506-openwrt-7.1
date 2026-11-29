@@ -358,17 +358,35 @@ static int rk3506_rproc_probe(struct platform_device * pdev)
 
   mcu->tcm_phys = RK3506_MCU_TCM_ADDR;
   mcu->tcm_virt = ioremap(RK3506_MCU_TCM_ADDR, RK3506_MCU_TCM_SIZE);
-  if (IS_ERR(mcu->tcm_virt))
+  if (IS_ERR_OR_NULL(mcu->tcm_virt))
   {
     rproc_free(rproc);
-    return PTR_ERR(mcu->tcm_virt);
+    return mcu->tcm_virt ? PTR_ERR(mcu->tcm_virt) : -ENOMEM;
   }
-  mcu->shmem_virt = ioremap(RK3506_MCU_SHMEM_ADDR, RK3506_MCU_SHMEM_SIZE);
+  /* The shared window is *system RAM* (reserved-memory carve-out):
+   * ioremap() on RAM warns and fails on arm32, so use memremap (cached,
+   * plain memcpy works — the remoteproc ELF loader uses memcpy). */
+  mcu->shmem_virt = memremap(RK3506_MCU_SHMEM_ADDR, RK3506_MCU_SHMEM_SIZE,
+                             MEMREMAP_WB);
+  if (IS_ERR_OR_NULL(mcu->shmem_virt))
+  {
+    iounmap(mcu->tcm_virt);
+    rproc_free(rproc);
+    return mcu->shmem_virt ? PTR_ERR(mcu->shmem_virt) : -ENOMEM;
+  }
 
   // make the PMU accessible for this module
-  mcu->regs_PMU = ioremap(RK3506_PMU_BASE, 4096);
-  mcu->regs_CRU = ioremap(RK3506_CRU_BASE, 4096);
-  mcu->regs_GRF = ioremap(RK3506_GRF_BASE, 4096);
+  mcu->regs_PMU = devm_ioremap(&pdev->dev, RK3506_PMU_BASE, 4096);
+  mcu->regs_CRU = devm_ioremap(&pdev->dev, RK3506_CRU_BASE, 4096);
+  mcu->regs_GRF = devm_ioremap(&pdev->dev, RK3506_GRF_BASE, 4096);
+  if (IS_ERR_OR_NULL(mcu->regs_PMU) || IS_ERR_OR_NULL(mcu->regs_CRU) ||
+      IS_ERR_OR_NULL(mcu->regs_GRF))
+  {
+    memunmap(mcu->shmem_virt);
+    iounmap(mcu->tcm_virt);
+    rproc_free(rproc);
+    return -ENOMEM;
+  }
 
   mcu->pdev = pdev;
 
@@ -466,11 +484,9 @@ static int rk3506_rproc_remove(struct platform_device * pdev)
   rk3506_rproc_shutdown(pdev);
 
   if (mcu->tcm_virt)    iounmap(mcu->tcm_virt);
-  if (mcu->shmem_virt)  iounmap(mcu->shmem_virt);
+  if (mcu->shmem_virt)  memunmap(mcu->shmem_virt);
 
-  if (mcu->regs_PMU)    iounmap(mcu->regs_PMU);
-  if (mcu->regs_CRU)    iounmap(mcu->regs_CRU);
-  if (mcu->regs_GRF)    iounmap(mcu->regs_GRF);
+  /* regs_PMU/CRU/GRF are devm_ioremap'ed — freed automatically */
 
   rproc_del(rproc);
   rproc_free(rproc);
