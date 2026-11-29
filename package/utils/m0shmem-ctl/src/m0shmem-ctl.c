@@ -7,6 +7,9 @@
 //   m0shmem-ctl wait <offset> <val> [mask]  poll until (*addr & mask)==val
 //   m0shmem-ctl ping [text]         full protocol round trip: write payload,
 //                                   bump ping_seq, wait for pong, verify echo
+//   m0shmem-ctl tickrate [secs]     measure uptime_ticks over an interval and
+//                                   print the M0 core clock (ticks are SysTick
+//                                   wraps of 2^24 core clocks)
 //
 // The window is a firmware<->Linux contract (see mcu_firmware/shmem_ping.c
 // in the rk3506-mcu repo for the M0 side).
@@ -29,6 +32,7 @@
 #define OFF_PONG	0x0C
 #define OFF_ALIVE	0x10
 #define OFF_LASTSEQ	0x14
+#define OFF_UPTIME	0x18
 #define OFF_REQ		0x40
 #define OFF_ECHO	0x80
 #define PAYLOAD_LEN	64
@@ -37,6 +41,35 @@
 static uint32_t rd(uint32_t *mem, unsigned off)
 {
 	return *(volatile uint32_t *)((char *)mem + off);
+}
+
+static int do_tickrate(uint32_t *mem, unsigned secs)
+{
+	uint32_t t0, t1;
+	double rate, mhz;
+
+	if (rd(mem, OFF_MAGIC) != SHMEM_MAGIC) {
+		fprintf(stderr, "bad magic 0x%08x — is the M0 running shmem_ping?\n",
+			rd(mem, OFF_MAGIC));
+		return 1;
+	}
+
+	t0 = rd(mem, OFF_UPTIME);
+	sleep(secs > 0 ? secs : 2);
+	t1 = rd(mem, OFF_UPTIME);
+
+	if (t1 <= t0) {
+		fprintf(stderr, "no SysTick progress — check FW version (needs >= 2)\n");
+		return 1;
+	}
+
+	/* each tick = one wrap of a 2^24 down-counter at the core clock */
+	rate = (double)(t1 - t0) / (secs > 0 ? secs : 2);
+	mhz = rate * 16777216.0 / 1e6;
+
+	printf("uptime_ticks: %u -> %u over %us: %.2f wraps/s, core clock ~= %.1f MHz\n",
+	       t0, t1, secs > 0 ? secs : 2, rate, mhz);
+	return 0;
 }
 
 static int do_ping(uint32_t *mem, const char *text)
@@ -107,7 +140,7 @@ int main(int argc, char **argv)
 	}
 
 	if (argc < 2) {
-		fprintf(stderr, "usage: %s dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text]\n", argv[0]);
+		fprintf(stderr, "usage: %s dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs]\n", argv[0]);
 		return 1;
 	}
 
@@ -117,6 +150,8 @@ int main(int argc, char **argv)
 			printf("0x%03zx: 0x%08x\n", (size_t)i * 4, mem[i]);
 	} else if (!strcmp(argv[1], "ping")) {
 		return do_ping(mem, argc > 2 ? argv[2] : "");
+	} else if (!strcmp(argv[1], "tickrate")) {
+		return do_tickrate(mem, argc > 2 ? (unsigned)atoi(argv[2]) : 0);
 	} else if (!strcmp(argv[1], "poke") && argc >= 4) {
 		size_t off = strtoul(argv[2], NULL, 0);
 		uint32_t val = (uint32_t)strtoul(argv[3], NULL, 0);
