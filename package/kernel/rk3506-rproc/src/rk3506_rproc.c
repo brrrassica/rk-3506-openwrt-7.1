@@ -204,7 +204,7 @@ static int rk3506_rproc_start(struct rproc * rproc)
   if (res.a0)
   {
     dev_err(&rproc->dev, "SMCCC CODE START call error: %i", (int)res.a0);
-    return -1;
+    return -EIO;
   }
 
 #if 0
@@ -271,11 +271,12 @@ static void * my_da_to_va(struct rproc * rproc, u64 da, size_t len, bool * is_io
   rk3506_mcu_t *  mcu = rproc->priv;
   void __iomem * va;
 
-  if (da + len <= RK3506_MCU_TCM_SIZE)  // change TCM local addresses
+  if ((da <= RK3506_MCU_TCM_SIZE) && (da + len <= RK3506_MCU_TCM_SIZE))  // change TCM local addresses
   {
     va = mcu->tcm_virt + da;  // mapped base + offset
   }
-  else if ((da <= RK3506_MCU_SHMEM_ADDR) && (len <= RK3506_MCU_SHMEM_SIZE))
+  else if ((da >= RK3506_MCU_SHMEM_ADDR) &&
+           (da + len <= RK3506_MCU_SHMEM_ADDR + RK3506_MCU_SHMEM_SIZE))
   {
     va = mcu->shmem_virt + (da - RK3506_MCU_SHMEM_ADDR);  // mapped base + offset
   }
@@ -308,17 +309,16 @@ static const struct rproc_ops rk3506_rproc_ops =
 
 };
 
-static const char * rk3506_rproc_get_firmware(struct platform_device * pdev)
+static int rk3506_rproc_get_firmware(struct platform_device * pdev, const char ** fw_name)
 {
-	const char * fw_name;
 	int ret;
 
 	ret = of_property_read_string(pdev->dev.of_node, "firmware-name",
-				      &fw_name);
+				      fw_name);
 	if (ret)
-		return ERR_PTR(ret);
+		dev_err(&pdev->dev, "error getting firmware-name from the device-tree");
 
-	return fw_name;
+	return ret;
 }
 
 static int rk3506_rproc_probe(struct platform_device * pdev)
@@ -329,12 +329,10 @@ static int rk3506_rproc_probe(struct platform_device * pdev)
   int                 ret;
 	const char *        firmware;
 
-	firmware = rk3506_rproc_get_firmware(pdev);
-	if (IS_ERR(firmware))
-  {
-    dev_err(&pdev->dev, "error getting firmware-name from the device-tree");
-		return PTR_ERR(firmware);
-  }
+	firmware = NULL;
+	ret = rk3506_rproc_get_firmware(pdev, &firmware);
+	if (ret)
+		return ret;
 
   rproc = rproc_alloc(&pdev->dev, dev_name(&pdev->dev),
                       &rk3506_rproc_ops, firmware, sizeof(rk3506_mcu_t));
