@@ -49,6 +49,7 @@ offsets are enforced by `_Static_assert` in the firmware.
 | `0x200`  | GPIO doorbell: gpio bank base, pin, active level, ring_count (`DBL1`) |
 | `0x214`  | mailbox: block base, rx cmd/data/count, tx cmd/data/seq/count (`MBX1`) |
 | `0x200`  | doorbell: gpio base/pin/active-high, ring_count (`DBL1`)               |
+| `0x100`  | uart4 echo: sclk/baud, rmio pads (0xFF = no routing), echo_count       |
 | `0x140`  | spi1 xfer: cs/bauddiv/mode/len, rmio pads (0xFF = no routing), tx/rx   |
 
 ## SPI1 transfers
@@ -59,6 +60,15 @@ RMIO pad fields default to 0xFF (leave the crossbar alone — pads must
 already be routed); pass the four pad numbers explicitly to have the
 M0 route them for that transfer.  Never leave them zero: the firmware
 routes anything != 0xFF, and pad 0 is uart1's RX.
+
+## UART4 echo
+
+`m0shmem-ctl uart4 <sclk-hz> <baud> [rmio-tx rmio-rx]` commits the
+echo service config (magic bump at 0x100): the M0 reinits the port
+(divisor computed without libgcc division), prints a `UART4` banner,
+and echoes every received byte, counting them at `echo_count`
+(`m0shmem-ctl dump 70 | tail -1` reads it).  Test with a loopback
+plug or wire the second board's RX to the Core3506 TX pad.
 
 ## Mailbox protocol
 

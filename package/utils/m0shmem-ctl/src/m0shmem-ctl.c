@@ -24,7 +24,10 @@
 //   m0shmem-ctl mboxtx <cmd> <data> request an M0->A7 mailbox send via
 //                                   the m0rt TX window (seq bump); the
 //                                   message surfaces on /dev/m0mbox read
-//   m0shmem-ctl doorbell <gpio-base> <pin> [ah]
+//   m0shmem-ctl uart4 <sclk-hz> <baud> [rmio-tx rmio-rx]
+//                                   commit the UART4 echo service config
+//                                   (magic bump at 0x100); pads 0xFF =
+//                                   no crossbar routing (default)
 //                                   arm the M0's GPIO doorbell (commit
 //                                   DBL1 magic at 0x200); M0->A7
 //                                   events pulse the pin afterwards
@@ -267,6 +270,38 @@ static int do_mbox(uint32_t *mem, uint32_t block_base, unsigned secs)
 	return 0;
 }
 
+static int do_uart4(uint32_t *mem, uint32_t sclk, uint32_t baud,
+		    uint32_t rmio_tx, uint32_t rmio_rx)
+{
+	if (rd(mem, OFF_MAGIC) != SHMEM_MAGIC) {
+		fprintf(stderr, "bad magic 0x%08x — is the M0 running m0rt?\n",
+			rd(mem, OFF_MAGIC));
+		return 1;
+	}
+	if (baud == 0 || baud > 4000000u) {
+		fprintf(stderr, "implausible baud %u\n", baud);
+		return 1;
+	}
+
+	/* config: sclk/baud/pads first, magic last (fw commit pattern —
+	 * the M0 reinits the port, prints its banner, resets echo_count).
+	 * RMIO pads: 0xFF = leave the crossbar alone; anything else is
+	 * routed, and a fresh-window zero would mux pad 0 (same trap as
+	 * the SPI fields). */
+	((volatile uint32_t *)((char *)mem + OFF_UART_SCLK_HZ))[0] = sclk;
+	((volatile uint32_t *)((char *)mem + OFF_UART_BAUD))[0] = baud;
+	((volatile uint32_t *)((char *)mem + OFF_UART_RMIOTX))[0] = rmio_tx;
+	((volatile uint32_t *)((char *)mem + OFF_UART_RMIORX))[0] = rmio_rx;
+	((volatile uint32_t *)((char *)mem + OFF_UART_MAGIC))[0] =
+		rd(mem, OFF_UART_MAGIC) + 1;
+
+	printf("uart4: sclk=%u baud=%u rmio_tx=0x%02x rmio_rx=0x%02x "
+	       "committed (echo_count %u)\n",
+	       sclk, baud, rmio_tx & 0xFFu, rmio_rx & 0xFFu,
+	       rd(mem, OFF_UART_ECHO_COUNT));
+	return 0;
+}
+
 static int do_doorbell(uint32_t *mem, uint32_t gpio_base, uint32_t pin,
 		       int active_high)
 {
@@ -333,7 +368,7 @@ int main(int argc, char **argv)
 	}
 
 	if (argc < 2) {
-		fprintf(stderr, "usage: %s info | dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs] | spi <cs> <bauddiv> <mode> <hex> [clk mosi miso csn] mbox <block-base> [secs] | mboxtx <cmd> <data> | doorbell <gpio-base> <pin> [active-high]\n", argv[0]);
+		fprintf(stderr, "usage: %s info | dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs] | spi <cs> <bauddiv> <mode> <hex> [clk mosi miso csn] | mbox <block-base> [secs] | mboxtx <cmd> <data> | doorbell <gpio-base> <pin> [active-high] | uart4 <sclk> <baud> [rmio-tx rmio-rx]\n", argv[0]);
 		return 1;
 	}
 
@@ -370,6 +405,13 @@ int main(int argc, char **argv)
 		return do_doorbell(mem, (uint32_t)strtoul(argv[2], NULL, 0),
 				   (uint32_t)strtoul(argv[3], NULL, 0),
 				   argc > 4 ? atoi(argv[4]) : 1);
+	} else if (!strcmp(argv[1], "uart4") && argc >= 4) {
+		/* commit the UART4 echo service config: <sclk-hz> <baud>
+		 * [rmio-tx rmio-rx, default 0xFF = no crossbar routing] */
+		uint32_t rtx = argc > 4 ? (uint32_t)strtoul(argv[4], NULL, 0) : 0xFFu;
+		uint32_t rrx = argc > 5 ? (uint32_t)strtoul(argv[5], NULL, 0) : 0xFFu;
+		return do_uart4(mem, (uint32_t)strtoul(argv[2], NULL, 0),
+				(uint32_t)strtoul(argv[3], NULL, 0), rtx, rrx);
 	} else if (!strcmp(argv[1], "poke") && argc >= 4) {
 		size_t off = strtoul(argv[2], NULL, 0);
 		uint32_t val = (uint32_t)strtoul(argv[3], NULL, 0);
