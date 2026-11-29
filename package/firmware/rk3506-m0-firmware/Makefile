@@ -42,6 +42,10 @@ define Package/rk3506-m0-firmware/install
 	$(INSTALL_DIR) $(1)/lib/firmware
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/uart.elf $(1)/lib/firmware/rk3506-m0.elf
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/blinkled.elf $(1)/lib/firmware/
+	$(INSTALL_DIR) $(1)/etc/init.d
+	$(INSTALL_BIN) ./files/etc/init.d/rk3506-m0 $(1)/etc/init.d/
+	$(INSTALL_DIR) $(1)/etc/config
+	$(INSTALL_CONF) ./files/etc/config/rk3506-m0 $(1)/etc/config/
 endef
 
 $(eval $(call Package,rk3506-m0-firmware))

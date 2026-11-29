@@ -1,0 +1,53 @@
+#!/bin/sh /etc/rc.common
+# Bring up the RK3506 Cortex-M0 remoteproc and shared-memory channel.
+#
+# UCI (/etc/config/rk3506-m0):
+#   config general
+#       option enabled '0'     # 1 = start M0 at boot
+#       option firmware 'rk3506-m0.elf'  # selected via remoteproc0/firmware
+
+START=99
+STOP=10
+
+RPROC=/sys/class/remoteproc/remoteproc0
+
+start_service() {
+	local enabled firmware
+
+	config_load rk3506-m0
+	config_get_bool enabled general enabled 0
+	[ "$enabled" = "1" ] || return 0
+
+	config_get firmware general firmware rk3506-m0.elf
+	[ -e "/lib/firmware/$firmware" ] || {
+		echo "rk3506-m0: firmware /lib/firmware/$firmware missing" >&2
+		return 1
+	}
+
+	insmod rk3506_rproc 2>/dev/null
+	insmod rk3506_m0_shmem 2>/dev/null
+
+	if [ -d "$RPROC" ]; then
+		# the rproc driver auto-starts with the DT firmware-name;
+		# only override when UCI differs from it
+		local cur
+		cur="$(cat "$RPROC/firmware" 2>/dev/null)"
+		if [ -n "$cur" ] && [ "$cur" != "$firmware" ]; then
+			echo stop > "$RPROC/state" 2>/dev/null
+			echo "$firmware" > "$RPROC/firmware"
+			echo start > "$RPROC/state"
+		fi
+	fi
+}
+
+stop_service() {
+	# halt the M0 so SRAM/TCM is in a defined state across reboot
+	[ -d "$RPROC" ] && echo stop > "$RPROC/state" 2>/dev/null
+	rmmod rk3506_m0_shmem 2>/dev/null
+	rmmod rk3506_rproc 2>/dev/null
+}
+
+restart() {
+	stop_service
+	start_service
+}

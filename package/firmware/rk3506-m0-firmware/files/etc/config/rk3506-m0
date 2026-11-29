@@ -1,0 +1,3 @@
+config general 'general'
+	option enabled '0'
+	option firmware 'rk3506-m0.elf'
