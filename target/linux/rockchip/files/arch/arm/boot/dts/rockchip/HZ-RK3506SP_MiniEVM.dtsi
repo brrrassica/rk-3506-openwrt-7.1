@@ -52,7 +52,8 @@
 			 <&cru CLK_SPI1>, <&cru PCLK_SPI1>;
 		clock-names = "hclk_m0", "stclk_m0",
 			      "pclk_timer", "clk_timer0_ch5",
-			      "sclk_uart4", "pclk_uart4";
+			      "sclk_uart4", "pclk_uart4",
+			      "clk_spi1", "pclk_spi1";
 		resets = <&cru SRST_H_M0>, <&cru SRST_M0_JTAG>,
 			 <&cru SRST_HRESETN_M0_AC>;
 		reset-names = "h_m0", "m0_jtag", "hresetn_m0_ac";
@@ -68,8 +69,8 @@
 	 * Userspace window onto the A7<->M0 shared-memory carve-out
 	 * (m0_shmem above).  rk3506-m0-shmem driver exposes /dev/m0shmem
 	 * (mmap) + a size attribute; the M0 firmware uses the same physical
-	 * range.  Cross-core notification (doorbell/mailbox) is done by the
-	 * firmware contract for now (polled flag word / GPIO kick).
+	 * range.  Cross-core notification is the mailbox (mailbox1) plus
+	 * the firmware's GPIO doorbell pulse.
 	 */
 	m0_shmem_dev: m0-shmem {
 		compatible = "rockchip,rk3506-m0-shmem";
@@ -77,10 +78,10 @@
 	};
 
 	/*
-	 * Mailbox1: M0<->A7 doorbell channel (rk3506-mbox driver).  The
-	 * firmware side still uses the GPIO doorbell + shmem polling; this
-	 * gives Linux a proper mbox channel for future firmware with
-	 * mailbox RX support.  PCLK_MAILBOX must stay ungated — it is
+	 * Mailbox1: M0<->A7 mailbox (rk3506-mbox driver).  Firmware
+	 * fw_version >= 6 services this block interrupt-driven (M0 NVIC
+	 * IRQ 22); the GPIO doorbell remains as the wake/pulse channel.
+	 * PCLK_MAILBOX must stay ungated — it is
 	 * enabled by the rk3506-mbox driver itself.
 	 */
 	mailbox1: mailbox@ff291000 {
