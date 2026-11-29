@@ -76,6 +76,23 @@
 		memory-region = <&m0_shmem>;
 	};
 
+	/*
+	 * Mailbox1: M0<->A7 doorbell channel (rk3506-mbox driver).  The
+	 * firmware side still uses the GPIO doorbell + shmem polling; this
+	 * gives Linux a proper mbox channel for future firmware with
+	 * mailbox RX support.  PCLK_MAILBOX must stay ungated — it is
+	 * enabled by the rk3506-mbox driver itself.
+	 */
+	mailbox1: mailbox@ff291000 {
+		compatible = "rockchip,rk3506-mailbox";
+		reg = <0xff291000 0x20>;
+		interrupts = <GIC_SPI 139 IRQ_TYPE_LEVEL_HIGH>;
+		clocks = <&cru PCLK_MAILBOX>;
+		clock-names = "pclk_mailbox";
+		#mbox-cells = <1>;
+		status = "okay";
+	};
+
 	memory@0 {
 		device_type = "memory";
 		reg = <0x0 0x20000000>;
