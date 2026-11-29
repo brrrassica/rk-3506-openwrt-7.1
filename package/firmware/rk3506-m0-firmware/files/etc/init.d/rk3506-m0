@@ -26,6 +26,10 @@ start_service() {
 
 	insmod rk3506_rproc 2>/dev/null
 	insmod rk3506_m0_shmem 2>/dev/null
+	# mailbox stack (controller must be loaded before the client);
+	# harmless if the kernel has them built in
+	insmod rk3506_mbox 2>/dev/null
+	insmod rk3506_mbox_client 2>/dev/null
 
 	if [ -d "$RPROC" ]; then
 		# the rproc driver auto-starts with the DT firmware-name;
@@ -43,6 +47,8 @@ start_service() {
 stop_service() {
 	# halt the M0 so SRAM/TCM is in a defined state across reboot
 	[ -d "$RPROC" ] && echo stop > "$RPROC/state" 2>/dev/null
+	rmmod rk3506_mbox_client 2>/dev/null
+	rmmod rk3506_mbox 2>/dev/null
 	rmmod rk3506_m0_shmem 2>/dev/null
 	rmmod rk3506_rproc 2>/dev/null
 }
