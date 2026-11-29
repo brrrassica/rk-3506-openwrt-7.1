@@ -13,6 +13,11 @@
 //   m0shmem-ctl spi <cs> <bauddiv> <mode> <hexbytes>
 //                                   full-duplex SPI1 transfer via the
 //                                   spi_xfer firmware contract (offset 0x140..)
+//   m0shmem-ctl mbox <block-base> [secs]
+//                                   configure the M0 mailbox RX service
+//                                   (physical mailbox block base, e.g.
+//                                   0xff291000) and wait for messages,
+//                                   printing cmd/data as they arrive
 //
 // The window is a firmware<->Linux contract (see mcu_firmware/shmem_ping.c
 // in the rk3506-mcu repo for the M0 side).
@@ -187,6 +192,38 @@ static int do_ping(uint32_t *mem, const char *text)
 	return 0;
 }
 
+static int do_mbox(uint32_t *mem, uint32_t block_base, unsigned secs)
+{
+	volatile uint32_t *count = (volatile uint32_t *)
+		((char *)mem + OFF_MBOX_RX_COUNT);
+	uint32_t seen;
+
+	if (rd(mem, OFF_MAGIC) != SHMEM_MAGIC) {
+		fprintf(stderr, "bad magic 0x%08x — is the M0 running m0rt?\n",
+			rd(mem, OFF_MAGIC));
+		return 1;
+	}
+
+	/* config: block base first, magic last (fw commit pattern) */
+	((volatile uint32_t *)((char *)mem + OFF_MBOX_BASE))[0] = block_base;
+	((volatile uint32_t *)((char *)mem + OFF_MBOX_MAGIC))[0] = MBOX_MAGIC;
+	seen = count[0];
+
+	printf("mbox: block 0x%08x, waiting %us for M0-published messages...\n",
+	       block_base, secs);
+	for (unsigned waited = 0; secs == 0 || waited < secs; waited++) {
+		if (count[0] != seen) {
+			seen = count[0];
+			printf("msg %u: cmd=0x%08x data=0x%08x\n", seen,
+			       ((volatile uint32_t *)((char *)mem + OFF_MBOX_RX_CMD))[0],
+			       ((volatile uint32_t *)((char *)mem + OFF_MBOX_RX_DATA))[0]);
+			fflush(stdout);
+		}
+		sleep(1);
+	}
+	return 0;
+}
+
 int main(int argc, char **argv)
 {
 	int fd = open(DEV, O_RDWR | O_SYNC);
@@ -204,7 +241,7 @@ int main(int argc, char **argv)
 	}
 
 	if (argc < 2) {
-		fprintf(stderr, "usage: %s dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs] | spi <cs> <bauddiv> <mode> <hex>\n", argv[0]);
+		fprintf(stderr, "usage: %s dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs] | spi <cs> <bauddiv> <mode> <hex> | mbox <block-base> [secs]\n", argv[0]);
 		return 1;
 	}
 
@@ -219,6 +256,9 @@ int main(int argc, char **argv)
 	} else if (!strcmp(argv[1], "spi") && argc >= 6) {
 		return do_spi(mem, atoi(argv[2]), (uint32_t)strtoul(argv[3], NULL, 0),
 			      (uint32_t)strtoul(argv[4], NULL, 0), argv[5]);
+	} else if (!strcmp(argv[1], "mbox") && argc >= 3) {
+		return do_mbox(mem, (uint32_t)strtoul(argv[2], NULL, 0),
+			       argc > 3 ? (unsigned)atoi(argv[3]) : 0);
 	} else if (!strcmp(argv[1], "poke") && argc >= 4) {
 		size_t off = strtoul(argv[2], NULL, 0);
 		uint32_t val = (uint32_t)strtoul(argv[3], NULL, 0);
