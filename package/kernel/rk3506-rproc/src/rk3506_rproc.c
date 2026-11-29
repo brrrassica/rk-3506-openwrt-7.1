@@ -90,7 +90,7 @@ struct resource_table *rproc_elf_find_loaded_rsc_table(struct rproc * rproc, con
   #define RK3506_MCU_TCM_SIZE                     0x4000
 #endif
 
-#define RK3506_MCU_SHMEM_ADDR               0x03C00000
+#define RK3506_MCU_SHMEM_ADDR               0x1FF00000
 #define RK3506_MCU_SHMEM_SIZE                 0x100000
 
 // the register definitions of the beginning of the PMU
