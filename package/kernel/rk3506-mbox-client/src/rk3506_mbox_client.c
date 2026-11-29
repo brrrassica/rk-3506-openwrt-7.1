@@ -45,6 +45,7 @@ struct m0mbox {
 
 	struct mutex lock;		/* one TX at a time */
 	struct completion tx_done;
+	spinlock_t rx_lock;		/* rx_* vs the RX callback */
 	u32 rx_cmd, rx_data;		/* last RX message */
 	bool rx_pending;
 	wait_queue_head_t rx_wait;
@@ -67,10 +68,13 @@ static void m0mbox_rx_callback(struct mbox_client *cl, void *msg)
 {
 	struct m0mbox *mb = container_of(cl, struct m0mbox, cl);
 	struct rk3506_mbox_msg *m = msg;
+	unsigned long flags;
 
+	spin_lock_irqsave(&mb->rx_lock, flags);
 	mb->rx_cmd = m->cmd;
 	mb->rx_data = m->data;
 	mb->rx_pending = true;
+	spin_unlock_irqrestore(&mb->rx_lock, flags);
 	wake_up_interruptible(&mb->rx_wait);
 }
 
@@ -109,6 +113,7 @@ static ssize_t m0mbox_read(struct file *file, char __user *ubuf,
 {
 	struct m0mbox *mb = file->private_data;
 	struct m0mbox_msg32 u;
+	unsigned long flags;
 	int ret;
 
 	if (len != sizeof(u))
@@ -118,12 +123,17 @@ static ssize_t m0mbox_read(struct file *file, char __user *ubuf,
 	if (ret)
 		return ret;
 
+	/* snapshot + consume atomically: a message arriving here must
+	 * stay pending for the next reader, not be dropped */
+	spin_lock_irqsave(&mb->rx_lock, flags);
 	u.cmd = mb->rx_cmd;
 	u.data = mb->rx_data;
+	mb->rx_pending = false;
+	spin_unlock_irqrestore(&mb->rx_lock, flags);
+
 	if (copy_to_user(ubuf, &u, sizeof(u)))
 		return -EFAULT;
 
-	mb->rx_pending = false;
 	*ppos = 0;
 	return len;
 }
@@ -174,6 +184,7 @@ static int m0mbox_probe(struct platform_device *pdev)
 				     "mbox_request_channel failed\n");
 
 	mutex_init(&mb->lock);
+	spin_lock_init(&mb->rx_lock);
 	init_completion(&mb->tx_done);
 	init_waitqueue_head(&mb->rx_wait);
 	mb->misc.minor = MISC_DYNAMIC_MINOR;
