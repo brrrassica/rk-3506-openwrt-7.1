@@ -10,6 +10,9 @@
 //   m0shmem-ctl tickrate [secs]     measure uptime_ticks over an interval and
 //                                   print the M0 core clock (ticks are SysTick
 //                                   wraps of 2^24 core clocks)
+//   m0shmem-ctl spi <cs> <bauddiv> <mode> <hexbytes>
+//                                   full-duplex SPI1 transfer via the
+//                                   spi_xfer firmware contract (offset 0x140..)
 //
 // The window is a firmware<->Linux contract (see mcu_firmware/shmem_ping.c
 // in the rk3506-mcu repo for the M0 side).
@@ -33,6 +36,17 @@
 #define OFF_ALIVE	0x10
 #define OFF_LASTSEQ	0x14
 #define OFF_UPTIME	0x18
+/* spi_xfer firmware contract */
+#define OFF_SPI_MAGIC	0x140
+#define OFF_SPI_CS	0x144
+#define OFF_SPI_BAUDDIV	0x148
+#define OFF_SPI_MODE	0x14C
+#define OFF_SPI_LEN	0x150
+#define OFF_SPI_STATUS	0x154
+#define OFF_SPI_XFERS	0x158
+#define OFF_SPI_TX	0x180
+#define OFF_SPI_RX	0x1C0
+#define SPI_MAGIC	0x53505831u	/* "SPX1" */
 #define OFF_REQ		0x40
 #define OFF_ECHO	0x80
 #define PAYLOAD_LEN	64
@@ -70,6 +84,78 @@ static int do_tickrate(uint32_t *mem, unsigned secs)
 	printf("uptime_ticks: %u -> %u over %us: %.2f wraps/s, core clock ~= %.1f MHz\n",
 	       t0, t1, secs > 0 ? secs : 2, rate, mhz);
 	return 0;
+}
+
+static int hexnib(char c)
+{
+	if (c >= '0' && c <= '9') return c - '0';
+	if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+	if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+	return -1;
+}
+
+static int do_spi(uint32_t *mem, int cs, uint32_t bauddiv, uint32_t mode,
+		  const char *hex)
+{
+	unsigned len = 0, i;
+	uint32_t xfers0;
+	volatile uint8_t *tx = (volatile uint8_t *)((char *)mem + OFF_SPI_TX);
+	volatile uint8_t *rx = (volatile uint8_t *)((char *)mem + OFF_SPI_RX);
+
+	if (rd(mem, OFF_SPI_MAGIC) == 0 || rd(mem, OFF_SPI_MAGIC) == 0xFFFFFFFF) {
+		fprintf(stderr, "no spi_xfer contract — is the M0 running spi_xfer?\n");
+		return 1;
+	}
+
+	/* payload: pairs of hex digits, padded to even */
+	while (hex[len * 2] && hex[len * 2 + 1]) {
+		int hi = hexnib(hex[len * 2]), lo = hexnib(hex[len * 2 + 1]);
+		if (hi < 0 || lo < 0) {
+			fprintf(stderr, "bad hex byte %u\n", len);
+			return 1;
+		}
+		if (len >= 64) {
+			fprintf(stderr, "payload > 64 bytes\n");
+			return 1;
+		}
+		tx[len] = (uint8_t)(hi << 4 | lo);
+		len++;
+	}
+	if (hex[len * 2]) {
+		fprintf(stderr, "odd hex length\n");
+		return 1;
+	}
+	if (len == 0) {
+		fprintf(stderr, "empty payload\n");
+		return 1;
+	}
+
+	*(volatile uint32_t *)((char *)mem + OFF_SPI_CS) = (uint32_t)cs;
+	*(volatile uint32_t *)((char *)mem + OFF_SPI_BAUDDIV) = bauddiv;
+	*(volatile uint32_t *)((char *)mem + OFF_SPI_MODE) = mode;
+	*(volatile uint32_t *)((char *)mem + OFF_SPI_LEN) = len;
+
+	xfers0 = rd(mem, OFF_SPI_XFERS);
+	/* changing the magic is the commit signal */
+	*(volatile uint32_t *)((char *)mem + OFF_SPI_MAGIC) =
+		rd(mem, OFF_SPI_MAGIC) + 1;
+
+	for (i = 0; i < 200000000u; i++) {
+		if (rd(mem, OFF_SPI_XFERS) != xfers0)
+			break;
+		if (i == 199999999u) {
+			fprintf(stderr, "timeout waiting for M0 transfer\n");
+			return 1;
+		}
+	}
+
+	printf("status=0x%08x xfer_count=%u rx=",
+	       rd(mem, OFF_SPI_STATUS), rd(mem, OFF_SPI_XFERS));
+	for (i = 0; i < len; i++)
+		printf("%02x", rx[i]);
+	printf("\n");
+
+	return rd(mem, OFF_SPI_STATUS) != 0;
 }
 
 static int do_ping(uint32_t *mem, const char *text)
@@ -140,7 +226,7 @@ int main(int argc, char **argv)
 	}
 
 	if (argc < 2) {
-		fprintf(stderr, "usage: %s dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs]\n", argv[0]);
+		fprintf(stderr, "usage: %s dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs] | spi <cs> <bauddiv> <mode> <hex>\n", argv[0]);
 		return 1;
 	}
 
@@ -152,6 +238,9 @@ int main(int argc, char **argv)
 		return do_ping(mem, argc > 2 ? argv[2] : "");
 	} else if (!strcmp(argv[1], "tickrate")) {
 		return do_tickrate(mem, argc > 2 ? (unsigned)atoi(argv[2]) : 0);
+	} else if (!strcmp(argv[1], "spi") && argc >= 6) {
+		return do_spi(mem, atoi(argv[2]), (uint32_t)strtoul(argv[3], NULL, 0),
+			      (uint32_t)strtoul(argv[4], NULL, 0), argv[5]);
 	} else if (!strcmp(argv[1], "poke") && argc >= 4) {
 		size_t off = strtoul(argv[2], NULL, 0);
 		uint32_t val = (uint32_t)strtoul(argv[3], NULL, 0);
