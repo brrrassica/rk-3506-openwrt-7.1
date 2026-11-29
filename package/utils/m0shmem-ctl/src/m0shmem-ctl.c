@@ -12,7 +12,8 @@
 //   m0shmem-ctl tickrate [secs]     measure uptime_ticks over an interval and
 //                                   print the M0 core clock (ticks are SysTick
 //                                   wraps of 2^24 core clocks)
-//   m0shmem-ctl spi <cs> <bauddiv> <mode> <hexbytes>
+//   m0shmem-ctl spi <cs> <bauddiv> <mode> <hexbytes> [clk mosi miso csn]
+//                                   RMIO pads default to 0xFF (no routing);
 //                                   full-duplex SPI1 transfer via the
 //                                   spi_xfer firmware contract (offset 0x140..)
 //   m0shmem-ctl mbox <block-base> [secs]
@@ -87,12 +88,35 @@ static int hexnib(char c)
 }
 
 static int do_spi(uint32_t *mem, int cs, uint32_t bauddiv, uint32_t mode,
-		  const char *hex)
+		  const char *hex, int argc, char **argv)
 {
 	unsigned len = 0, i;
 	uint32_t xfers0;
 	volatile uint8_t *tx = (volatile uint8_t *)((char *)mem + OFF_SPI_TX);
 	volatile uint8_t *rx = (volatile uint8_t *)((char *)mem + OFF_SPI_RX);
+	/* RMIO pad numbers for SPI1 routing; 0xFF = leave the pad alone.
+	 * NB: the firmware routes any value != 0xFF, so an uninitialised
+	 * zero window would silently mux RMIO pad 0 — write 0xFF unless
+	 * the caller asks for explicit routing. */
+	uint32_t rmio[4] = { 0xFF, 0xFF, 0xFF, 0xFF };
+
+	if (cs < 0 || cs > 1) {
+		fprintf(stderr, "cs must be 0 or 1\n");
+		return 1;
+	}
+	if (bauddiv < 2) {
+		fprintf(stderr, "bauddiv must be >= 2 (M0 clamps, but be explicit)\n");
+		return 1;
+	}
+
+	if (argc >= 10) {
+		/* optional explicit RMIO routing: clk mosi miso csn */
+		for (i = 0; i < 4; i++)
+			rmio[i] = (uint32_t)strtoul(argv[6 + i], NULL, 0);
+	} else if (argc > 6) {
+		fprintf(stderr, "RMIO routing needs all four pads: clk mosi miso csn\n");
+		return 1;
+	}
 
 	if (rd(mem, OFF_SPI_MAGIC) == 0 || rd(mem, OFF_SPI_MAGIC) == 0xFFFFFFFF) {
 		fprintf(stderr, "no spi_xfer contract — is the M0 running spi_xfer?\n");
@@ -126,6 +150,10 @@ static int do_spi(uint32_t *mem, int cs, uint32_t bauddiv, uint32_t mode,
 	*(volatile uint32_t *)((char *)mem + OFF_SPI_BAUDDIV) = bauddiv;
 	*(volatile uint32_t *)((char *)mem + OFF_SPI_MODE) = mode;
 	*(volatile uint32_t *)((char *)mem + OFF_SPI_LEN) = len;
+	((volatile uint32_t *)((char *)mem + OFF_SPI_RMIO_CLK))[0] = rmio[0];
+	((volatile uint32_t *)((char *)mem + OFF_SPI_RMIO_MOSI))[0] = rmio[1];
+	((volatile uint32_t *)((char *)mem + OFF_SPI_RMIO_MISO))[0] = rmio[2];
+	((volatile uint32_t *)((char *)mem + OFF_SPI_RMIO_CSN))[0] = rmio[3];
 
 	xfers0 = rd(mem, OFF_SPI_XFER_COUNT);
 	/* changing the magic is the commit signal */
@@ -305,7 +333,7 @@ int main(int argc, char **argv)
 	}
 
 	if (argc < 2) {
-		fprintf(stderr, "usage: %s info | dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs] | spi <cs> <bauddiv> <mode> <hex> | mbox <block-base> [secs] | mboxtx <cmd> <data> | doorbell <gpio-base> <pin> [active-high]\n", argv[0]);
+		fprintf(stderr, "usage: %s info | dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs] | spi <cs> <bauddiv> <mode> <hex> [clk mosi miso csn] mbox <block-base> [secs] | mboxtx <cmd> <data> | doorbell <gpio-base> <pin> [active-high]\n", argv[0]);
 		return 1;
 	}
 
@@ -321,7 +349,8 @@ int main(int argc, char **argv)
 		return do_tickrate(mem, argc > 2 ? (unsigned)atoi(argv[2]) : 0);
 	} else if (!strcmp(argv[1], "spi") && argc >= 6) {
 		return do_spi(mem, atoi(argv[2]), (uint32_t)strtoul(argv[3], NULL, 0),
-			      (uint32_t)strtoul(argv[4], NULL, 0), argv[5]);
+			      (uint32_t)strtoul(argv[4], NULL, 0), argv[5],
+			      argc, argv);
 	} else if (!strcmp(argv[1], "mbox") && argc >= 3) {
 		return do_mbox(mem, (uint32_t)strtoul(argv[2], NULL, 0),
 			       argc > 3 ? (unsigned)atoi(argv[3]) : 0);

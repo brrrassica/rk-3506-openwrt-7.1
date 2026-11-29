@@ -48,6 +48,17 @@ offsets are enforced by `_Static_assert` in the firmware.
 | `0x140`  | SPI1 master: cs, bauddiv, mode, len, status, xfer_count, RMIO pads, tx/rx buffers |
 | `0x200`  | GPIO doorbell: gpio bank base, pin, active level, ring_count (`DBL1`) |
 | `0x214`  | mailbox: block base, rx cmd/data/count, tx cmd/data/seq/count (`MBX1`) |
+| `0x200`  | doorbell: gpio base/pin/active-high, ring_count (`DBL1`)               |
+| `0x140`  | spi1 xfer: cs/bauddiv/mode/len, rmio pads (0xFF = no routing), tx/rx   |
+
+## SPI1 transfers
+
+`m0shmem-ctl spi <cs> <bauddiv> <mode> <hex> [clk mosi miso csn]`
+runs a full-duplex transfer through the M0's `spi_xfer` service.  The
+RMIO pad fields default to 0xFF (leave the crossbar alone — pads must
+already be routed); pass the four pad numbers explicitly to have the
+M0 route them for that transfer.  Never leave them zero: the firmware
+routes anything != 0xFF, and pad 0 is uart1's RX.
 
 ## Mailbox protocol
 
