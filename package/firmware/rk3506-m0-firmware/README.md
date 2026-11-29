@@ -17,7 +17,9 @@ ARMv7 libgcc is not safe on the M0).
 | `rk3506-mbox-client`  | `/dev/m0mbox` — write 8 bytes `{u32 cmd, u32 data}` to send to the M0; read blocks for M0-published messages |
 
 Boot: `/etc/init.d/rk3506-m0` (UCI `/etc/config/rk3506-m0`, default
-off).  Test everything: `/usr/bin/m0-e2e-test`.
+off).  Test everything: `/usr/bin/m0-e2e-test`.  Set `DB_GPIO`/`DB_PIN`
+to also exercise the GPIO doorbell (e.g. on the Core3506:
+`DB_GPIO=0xff870000 DB_PIN=0 m0-e2e-test` — gpio1 PA0, unclaimed).
 
 ## Memory map
 

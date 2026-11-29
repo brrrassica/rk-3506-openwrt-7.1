@@ -25,6 +25,16 @@ else
 	fail "no remoteproc device (rk3506-rproc not loaded?)"
 fi
 
+# 1b. arm the GPIO doorbell when the pad is provided (optional).
+# Core3506 suggestion: gpio1 bank (0xff870000), pin 0 (PA0 is unclaimed).
+# The M0 pulses the pin on every pong, so stage 2 verifies it end-to-end.
+DB_ARMED=0
+if [ -n "${DB_GPIO:-}" ] && [ -n "${DB_PIN:-}" ]; then
+	echo "== doorbell arm =="
+	m0shmem-ctl doorbell "$DB_GPIO" "$DB_PIN" >/dev/null || fail "doorbell commit"
+	DB_ARMED=1
+fi
+
 # 2. ping/pong round trip
 echo "== ping/pong =="
 m0shmem-ctl ping m0-e2e-test || fail "ping round trip"
@@ -65,6 +75,14 @@ esac
 
 m0shmem-ctl poke 0x214 0 >/dev/null 2>&1 || true	# disarm M0 service
 
-# 6. doorbell counters grew?
+# 6. doorbell counters grew?  (pong pulses the pin when armed)
+if [ "$DB_ARMED" = 1 ]; then
+	echo "== doorbell =="
+	rings="$(m0shmem-ctl dump 133 | sed -n 's/^0x210: 0x\([0-9a-f]*\)$/\1/p')"
+	[ -n "$rings" ] && [ "$rings" != "0" ] || \
+		fail "doorbell did not ring (ring_count=0 — bank clock ungated or pad wrong?)"
+	echo "ring_count: $rings"
+fi
+
 echo "== done =="
 echo "PASS: all M0 services responded"
