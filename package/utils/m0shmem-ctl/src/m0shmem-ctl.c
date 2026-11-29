@@ -18,6 +18,9 @@
 //                                   (physical mailbox block base, e.g.
 //                                   0xff291000) and wait for messages,
 //                                   printing cmd/data as they arrive
+//   m0shmem-ctl mboxtx <cmd> <data> request an M0->A7 mailbox send via
+//                                   the m0rt TX window (seq bump); the
+//                                   message surfaces on /dev/m0mbox read
 //
 // The window is a firmware<->Linux contract (see mcu_firmware/shmem_ping.c
 // in the rk3506-mcu repo for the M0 side).
@@ -241,7 +244,7 @@ int main(int argc, char **argv)
 	}
 
 	if (argc < 2) {
-		fprintf(stderr, "usage: %s dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs] | spi <cs> <bauddiv> <mode> <hex> | mbox <block-base> [secs]\n", argv[0]);
+		fprintf(stderr, "usage: %s dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs] | spi <cs> <bauddiv> <mode> <hex> | mbox <block-base> [secs] | mboxtx <cmd> <data>\n", argv[0]);
 		return 1;
 	}
 
@@ -259,6 +262,16 @@ int main(int argc, char **argv)
 	} else if (!strcmp(argv[1], "mbox") && argc >= 3) {
 		return do_mbox(mem, (uint32_t)strtoul(argv[2], NULL, 0),
 			       argc > 3 ? (unsigned)atoi(argv[3]) : 0);
+	} else if (!strcmp(argv[1], "mboxtx") && argc >= 4) {
+		/* request an M0->A7 mailbox send via the m0rt TX window */
+		((volatile uint32_t *)((char *)mem + OFF_MBOX_TX_CMD))[0] =
+			(uint32_t)strtoul(argv[2], NULL, 0);
+		((volatile uint32_t *)((char *)mem + OFF_MBOX_TX_DATA))[0] =
+			(uint32_t)strtoul(argv[3], NULL, 0);
+		((volatile uint32_t *)((char *)mem + OFF_MBOX_TX_SEQ))[0] =
+			rd(mem, OFF_MBOX_TX_SEQ) + 1;
+		printf("mboxtx: seq=%u requested\n", rd(mem, OFF_MBOX_TX_SEQ));
+		return 0;
 	} else if (!strcmp(argv[1], "poke") && argc >= 4) {
 		size_t off = strtoul(argv[2], NULL, 0);
 		uint32_t val = (uint32_t)strtoul(argv[3], NULL, 0);
