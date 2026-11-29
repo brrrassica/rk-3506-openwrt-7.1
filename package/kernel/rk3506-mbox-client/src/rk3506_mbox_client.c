@@ -124,7 +124,8 @@ static ssize_t m0mbox_read(struct file *file, char __user *ubuf,
 		return ret;
 
 	/* snapshot + consume atomically: a message arriving here must
-	 * stay pending for the next reader, not be dropped */
+	 * stay pending for the next reader, not be dropped
+	 */
 	spin_lock_irqsave(&mb->rx_lock, flags);
 	u.cmd = mb->rx_cmd;
 	u.data = mb->rx_data;

@@ -1,0 +1,284 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LuckFox Core3506 Port <dev@luckfox.com>
+Date: Sun, 29 Nov 2026 00:00:00 +0800
+Subject: [PATCH] dt-bindings: rockchip: document RK3506 M0 cross-core bindings
+
+Document the device-tree interfaces introduced for the RK3506
+Cortex-M0 subsystem: the M0 remoteproc (mcu), the userspace shared
+memory window, the Mailbox V2 controller and the userspace mailbox
+bridge.  Removes the checkpatch "un-documented compatible" warnings
+for the four new bindings.
+
+Signed-off-by: LuckFox Core3506 Port <dev@luckfox.com>
+---
+ .../bindings/misc/rockchip,rk3506-m0-mbox-client.yaml     |  36 ++++
+ .../bindings/misc/rockchip,rk3506-m0-shmem.yaml           |  44 +++++
+ .../bindings/misc/rockchip,rk3506-mcu.yaml                | 102 +++++++++++
+ .../bindings/mailbox/rockchip,rk3506-mailbox.yaml         |  52 ++++++
+ 4 files changed, 234 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/misc/rockchip,rk3506-m0-shmem.yaml b/Documentation/devicetree/bindings/misc/rockchip,rk3506-m0-shmem.yaml
+new file mode 100644
+--- /dev/null
++++ b/Documentation/devicetree/bindings/misc/rockchip,rk3506-m0-shmem.yaml
+@@ -0,0 +1,44 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/misc/rockchip,rk3506-m0-shmem.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: Rockchip RK3506 Cortex-M0 shared memory window
++
++maintainers:
++  - LuckFox Core3506 Port <dev@luckfox.com>
++
++description: |
++  Exposes the DDR region shared with the RK3506 Cortex-M0 (reserved
++  with a /reserved-memory no-map carve-out) to userspace as
++  /dev/m0shmem: an mmap()-able, uncached window plus a "size"
++  attribute.  The window layout is a firmware<->Linux contract.
++
++properties:
++  compatible:
++    const: rockchip,rk3506-m0-shmem
++
++  memory-region:
++    maxItems: 1
++    description: Phandle of the reserved-memory carve-out.
++
++required:
++  - compatible
++  - memory-region
++
++additionalProperties: false
++
++examples:
++  - |
++    reserved-memory {
++        #address-cells = <1>;
++        #size-cells = <1>;
++        ranges;
++
++        m0-shmem@1ff00000 {
++            reg = <0x1ff00000 0x100000>;
++            no-map;
++        };
++    };
++
++    m0-shmem {
++        compatible = "rockchip,rk3506-m0-shmem";
++        memory-region = <&m0_shmem>;
++    };
+diff --git a/Documentation/devicetree/bindings/misc/rockchip,rk3506-mcu.yaml b/Documentation/devicetree/bindings/misc/rockchip,rk3506-mcu.yaml
+new file mode 100644
+--- /dev/null
++++ b/Documentation/devicetree/bindings/misc/rockchip,rk3506-mcu.yaml
+@@ -0,0 +1,102 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/misc/rockchip,rk3506-mcu.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: Rockchip RK3506 Cortex-M0 MCU (remote processor)
++
++maintainers:
++  - LuckFox Core3506 Port <dev@luckfox.com>
++
++description: |
++  The RK3506 pairs its Cortex-A7 cluster with a Cortex-M0 core
++  ("MCU"), started and stopped by the rk3506-rproc remoteproc driver.
++  The M0 runs from its TCM; firmware is linked TCM-relative.
++
++properties:
++  compatible:
++    const: rockchip,rk3506-mcu
++
++  reg:
++    maxItems: 1
++    description: M0 config/PMU block (0xfff84000, 0x8000).
++
++  firmware-name:
++    $ref: /schemas/types.yaml#/definitions/string
++    description: ELF firmware file loaded into the M0 TCM.
++
++  clocks:
++    minItems: 6
++    items:
++      - description: HCLK_M0
++      - description: STCLK_M0 (the M0 core clock)
++      - description: PCLK_TIMER
++      - description: CLK_TIMER0_CH5 (M0 SysTick source)
++      - description: SCLK_UART4
++      - description: PCLK_UART4
++      - description: CLK_SPI1
++      - description: PCLK_SPI1
++
++  clock-names:
++    minItems: 6
++    items:
++      - const: hclk_m0
++      - const: stclk_m0
++      - const: pclk_timer
++      - const: clk_timer0_ch5
++      - const: sclk_uart4
++      - const: pclk_uart4
++      - const: clk_spi1
++      - const: pclk_spi1
++
++  resets:
++    maxItems: 3
++
++  reset-names:
++    items:
++      - const: h_m0
++      - const: m0_jtag
++      - const: hresetn_m0_ac
++
++  memory-region:
++    maxItems: 1
++    description: Phandle of the M0 shared-memory carve-out.
++
++  assigned-clocks:
++    maxItems: 1
++
++  assigned-clock-rates:
++    maxItems: 1
++    description: The M0 core (STCLK_M0) runs at up to 200 MHz.
++
++required:
++  - compatible
++  - reg
++  - clocks
++  - clock-names
++  - resets
++  - reset-names
++  - firmware-name
++  - memory-region
++
++additionalProperties: false
++
++examples:
++  - |
++    mcu@fff84000 {
++        compatible = "rockchip,rk3506-mcu";
++        reg = <0xfff84000 0x8000>;
++        firmware-name = "rk3506-m0.elf";
++        clocks = <&cru HCLK_M0>, <&cru STCLK_M0>,
++                 <&cru PCLK_TIMER>, <&cru CLK_TIMER0_CH5>,
++                 <&cru SCLK_UART4>, <&cru PCLK_UART4>,
++                 <&cru CLK_SPI1>, <&cru PCLK_SPI1>;
++        clock-names = "hclk_m0", "stclk_m0",
++                      "pclk_timer", "clk_timer0_ch5",
++                      "sclk_uart4", "pclk_uart4",
++                      "clk_spi1", "pclk_spi1";
++        resets = <&cru SRST_H_M0>, <&cru SRST_M0_JTAG>,
++                 <&cru SRST_H_M0_AC>;
++        reset-names = "h_m0", "m0_jtag", "hresetn_m0_ac";
++        memory-region = <&m0_shmem>;
++        assigned-clocks = <&cru STCLK_M0>;
++        assigned-clock-rates = <200000000>;
++    };
+diff --git a/Documentation/devicetree/bindings/mailbox/rockchip,rk3506-mailbox.yaml b/Documentation/devicetree/bindings/mailbox/rockchip,rk3506-mailbox.yaml
+new file mode 100644
+--- /dev/null
++++ b/Documentation/devicetree/bindings/mailbox/rockchip,rk3506-mailbox.yaml
+@@ -0,0 +1,52 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/mailbox/rockchip,rk3506-mailbox.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: Rockchip RK3506 Mailbox V2 controller
++
++maintainers:
++  - LuckFox Core3506 Port <dev@luckfox.com>
++
++description: |
++  Single-channel mailbox used for A7<->M0 communication.  Each
++  0x20-byte block has two halves (A2B and B2A) with a shared IRQ;
++  the V2 send protocol triggers on the CMD write (data in the high
++  half of the 64-bit value).
++
++properties:
++  compatible:
++    const: rockchip,rk3506-mailbox
++
++  reg:
++    maxItems: 1
++
++  interrupts:
++    maxItems: 1
++
++  clocks:
++    maxItems: 1
++
++  clock-names:
++    const: pclk_mailbox
++
++  "#mbox-cells":
++    const: 1
++
++required:
++  - compatible
++  - reg
++  - interrupts
++  - clocks
++  - clock-names
++  - "#mbox-cells"
++
++additionalProperties: false
++
++examples:
++  - |
++    mailbox@ff291000 {
++        compatible = "rockchip,rk3506-mailbox";
++        reg = <0xff291000 0x20>;
++        interrupts = <GIC_SPI 139 IRQ_TYPE_LEVEL_HIGH>;
++        clocks = <&cru PCLK_MAILBOX>;
++        clock-names = "pclk_mailbox";
++        #mbox-cells = <1>;
++    };
+diff --git a/Documentation/devicetree/bindings/misc/rockchip,rk3506-m0-mbox-client.yaml b/Documentation/devicetree/bindings/misc/rockchip,rk3506-m0-mbox-client.yaml
+new file mode 100644
+--- /dev/null
++++ b/Documentation/devicetree/bindings/misc/rockchip,rk3506-m0-mbox-client.yaml
+@@ -0,0 +1,36 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/misc/rockchip,rk3506-m0-mbox-client.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: Rockchip RK3506 Cortex-M0 mailbox userspace bridge
++
++maintainers:
++  - LuckFox Core3506 Port <dev@luckfox.com>
++
++description: |
++  Bridges the A7<->M0 mailbox channel to userspace: writes to
++  /dev/m0mbox send 8-byte (cmd, data) messages to the M0, reads
++  return the next M0->A7 message.
++
++properties:
++  compatible:
++    const: rockchip,rk3506-m0-mbox-client
++
++  mboxes:
++    maxItems: 1
++    description: Phandle of the mailbox controller and its channel.
++
++required:
++  - compatible
++  - mboxes
++
++additionalProperties: false
++
++examples:
++  - |
++    m0-mbox-client {
++        compatible = "rockchip,rk3506-m0-mbox-client";
++        mboxes = <&mailbox1 0>;
++    };

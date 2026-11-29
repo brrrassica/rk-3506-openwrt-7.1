@@ -63,7 +63,8 @@ static int m0_shmem_mmap(struct file *filp, struct vm_area_struct *vma)
 	/* Reserved no-map RAM: map by PFN, struct page does not exist.
 	 * Noncached, not writecombine: the cross-core protocol relies on
 	 * store ordering (tx_cmd/tx_data before the tx_seq bump), and
-	 * the traffic is a few words, so uncached costs nothing. */
+	 * the traffic is a few words, so uncached costs nothing.
+	 */
 	vm_flags_set(vma, VM_IO | VM_PFNMAP | VM_DONTEXPAND | VM_DONTDUMP);
 	vma->vm_page_prot = pgprot_noncached(vma->vm_page_prot);
 
