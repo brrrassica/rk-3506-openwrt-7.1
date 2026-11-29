@@ -30,6 +30,33 @@
 		stdout-path = &uart0;
 	};
 
+	/*
+	 * Cortex-M0 MCU core.  Managed by the out-of-tree rk3506-rproc
+	 * remoteproc driver (package/kernel/rk3506-rproc), which loads the
+	 * ELF from /lib/firmware/rk3506-m0.elf into the MCU SRAM (used as
+	 * TCM at 0xfff84000) via Rockchip SIP calls, then starts the core.
+	 * Control: /sys/class/remoteproc/remoteproc0/{firmware,state}.
+	 *
+	 * The timer + uart4 clocks are enabled here because the MCU firmware
+	 * (nvitya smoke tests) uses them; drop/adjust per your M0 firmware's
+	 * peripherals.  Peripherals owned by the M0 should stay enabled in
+	 * DT (clocks ungated) but without a bound Linux driver.
+	 */
+	mcu_rproc: mcu@fff84000 {
+		compatible = "rockchip,rk3506-mcu";
+		reg = <0xfff84000 0x8000>;
+		firmware-name = "rk3506-m0.elf";
+		clocks = <&cru HCLK_M0>, <&cru STCLK_M0>,
+			 <&cru PCLK_TIMER>, <&cru CLK_TIMER0_CH5>,
+			 <&cru SCLK_UART4>, <&cru PCLK_UART4>;
+		clock-names = "hclk_m0", "stclk_m0",
+			      "pclk_timer", "clk_timer0_ch5",
+			      "sclk_uart4", "pclk_uart4";
+		resets = <&cru SRST_H_M0>, <&cru SRST_M0_JTAG>,
+			 <&cru SRST_HRESETN_M0_AC>;
+		reset-names = "h_m0", "m0_jtag", "hresetn_m0_ac";
+	};
+
 	memory@0 {
 		device_type = "memory";
 		reg = <0x0 0x20000000>;
