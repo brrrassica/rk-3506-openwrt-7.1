@@ -2,6 +2,8 @@
 // m0shmem-ctl - inspect/poke the RK3506 A7<->M0 shared memory window
 //
 // Usage:
+//   m0shmem-ctl info                firmware magic/version/counters and
+//                                   capability summary
 //   m0shmem-ctl dump [count]        hex-dump first <count> 32-bit words
 //   m0shmem-ctl poke <offset> <val> write 32-bit <val> at byte <offset>
 //   m0shmem-ctl wait <offset> <val> [mask]  poll until (*addr & mask)==val
@@ -227,6 +229,30 @@ static int do_mbox(uint32_t *mem, uint32_t block_base, unsigned secs)
 	return 0;
 }
 
+static void do_info(uint32_t *mem)
+{
+	uint32_t fw = rd(mem, OFF_FW_VERSION);
+
+	printf("magic 0x%08x (%s), fw_version %u, alive %u, uptime_ticks %u\n",
+	       rd(mem, OFF_MAGIC),
+	       rd(mem, OFF_MAGIC) == SHMEM_MAGIC ? "ok" : "BAD",
+	       fw, rd(mem, OFF_ALIVE), rd(mem, OFF_UPTIME_TICKS));
+	printf("capabilities:");
+	if (fw >= 1)
+		printf(" ping");
+	if (fw >= 2)
+		printf(" uptime");
+	if (fw >= 3)
+		printf(" uart4 spi1 doorbell");
+	if (fw >= 4)
+		printf(" mbox-rx");
+	if (fw >= 5)
+		printf(" mbox-tx");
+	if (fw == 0)
+		printf(" none — is the M0 running m0rt/shmem_ping?");
+	printf("\n");
+}
+
 int main(int argc, char **argv)
 {
 	int fd = open(DEV, O_RDWR | O_SYNC);
@@ -244,7 +270,7 @@ int main(int argc, char **argv)
 	}
 
 	if (argc < 2) {
-		fprintf(stderr, "usage: %s dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs] | spi <cs> <bauddiv> <mode> <hex> | mbox <block-base> [secs] | mboxtx <cmd> <data>\n", argv[0]);
+		fprintf(stderr, "usage: %s info | dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs] | spi <cs> <bauddiv> <mode> <hex> | mbox <block-base> [secs] | mboxtx <cmd> <data>\n", argv[0]);
 		return 1;
 	}
 
@@ -252,6 +278,8 @@ int main(int argc, char **argv)
 		int count = argc > 2 ? atoi(argv[2]) : 16;
 		for (int i = 0; i < count; i++)
 			printf("0x%03zx: 0x%08x\n", (size_t)i * 4, mem[i]);
+	} else if (!strcmp(argv[1], "info")) {
+		do_info(mem);
 	} else if (!strcmp(argv[1], "ping")) {
 		return do_ping(mem, argc > 2 ? argv[2] : "");
 	} else if (!strcmp(argv[1], "tickrate")) {

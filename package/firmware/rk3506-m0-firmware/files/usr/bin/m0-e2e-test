@@ -39,6 +39,11 @@ if [ ! -c /dev/m0mbox ]; then
 	echo "SKIP: /dev/m0mbox missing (rk3506-mbox-client not loaded)"
 	exit 0
 fi
+fw="$(m0shmem-ctl info | sed -n 's/.*fw_version \([0-9]*\).*/\1/p')"
+if [ "${fw:-0}" -lt 5 ]; then
+	echo "SKIP: M0 fw_version ${fw:-0} < 5 (no mailbox TX service)"
+	exit 0
+fi
 m0shmem-ctl mbox $MBOX_BLOCK $MBOX_SECS &
 LISTENER=$!
 sleep 1
