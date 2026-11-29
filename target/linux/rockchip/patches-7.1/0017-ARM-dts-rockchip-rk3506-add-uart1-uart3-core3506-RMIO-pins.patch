@@ -1,13 +1,13 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: HZHY Device Tree Port <dev@hzhy.com>
+From: LuckFox Core3506 Port <dev@luckfox.com>
 Date: Sat, 05 Jul 2026 00:00:00 +0800
-Subject: [PATCH] ARM: dts: rockchip: rk3506: add uart1/uart3 + HZHY RMIO pins
+Subject: [PATCH] ARM: dts: rockchip: rk3506: add uart1/uart3 + Core3506 RMIO pins
 
-Add SoC nodes for UART1 and UART3 (needed by HZ-RK3506SP MiniEVM for
+Add SoC nodes for UART1 and UART3 (needed by Core3506 for
 RS485_0 and Beidou), plus the full set of RMIO crossbar pin groups used
-by the HZHY MiniEVM board family.
+by the Core3506 board family.
 
-Signed-off-by: HZHY Device Tree Port <dev@hzhy.com>
+Signed-off-by: LuckFox Core3506 Port <dev@luckfox.com>
 ---
 --- a/arch/arm/boot/dts/rockchip/rk3506.dtsi
 +++ b/arch/arm/boot/dts/rockchip/rk3506.dtsi
@@ -54,11 +54,11 @@ Signed-off-by: HZHY Device Tree Port <dev@hzhy.com>
  		};
  	};
 +		/*
-+		 * HZHY MiniEVM RMIO pin groups — additional mappings beyond the
++		 * Core3506 RMIO pin groups — additional mappings beyond the
 +		 * AES reference set. /omit-if-no-ref/ guarded; no conflict with
 +		 * existing groups (different pad/function combinations).
 +		 */
-+		i2c0_hzhy {
++		i2c0_core3506 {
 +			/omit-if-no-ref/
 +			rm_io25_i2c0_sda: rm-io25-i2c0-sda {
 +				rockchip,pins = <1 RK_PB2 32 &pcfg_pull_none>;
@@ -68,7 +68,7 @@ Signed-off-by: HZHY Device Tree Port <dev@hzhy.com>
 +				rockchip,pins = <1 RK_PB3 33 &pcfg_pull_none>;
 +			};
 +		};
-+		i2c1_hzhy {
++		i2c1_core3506 {
 +			/omit-if-no-ref/
 +			rm_io27_i2c1_sda: rm-io27-i2c1-sda {
 +				rockchip,pins = <1 RK_PC2 33 &pcfg_pull_none>;
@@ -78,7 +78,7 @@ Signed-off-by: HZHY Device Tree Port <dev@hzhy.com>
 +				rockchip,pins = <1 RK_PC3 34 &pcfg_pull_none>;
 +			};
 +		};
-+		uart1_hzhy {
++		uart1_core3506 {
 +			/omit-if-no-ref/
 +			rm_io0_uart1_rx: rm-io0-uart1-rx {
 +				rockchip,pins = <0 RK_PA0 17 &pcfg_pull_up>;
@@ -88,7 +88,7 @@ Signed-off-by: HZHY Device Tree Port <dev@hzhy.com>
 +				rockchip,pins = <0 RK_PA2 16 &pcfg_pull_none>;
 +			};
 +		};
-+		uart2_hzhy {
++		uart2_core3506 {
 +			/omit-if-no-ref/
 +			rm_io16_uart2_rx: rm-io16-uart2-rx {
 +				rockchip,pins = <0 RK_PC0 19 &pcfg_pull_up>;
@@ -98,7 +98,7 @@ Signed-off-by: HZHY Device Tree Port <dev@hzhy.com>
 +				rockchip,pins = <0 RK_PC1 18 &pcfg_pull_none>;
 +			};
 +		};
-+		uart3_hzhy {
++		uart3_core3506 {
 +			/omit-if-no-ref/
 +			rm_io14_uart3_tx: rm-io14-uart3-tx {
 +				rockchip,pins = <0 RK_PB6 18 &pcfg_pull_none>;
@@ -108,7 +108,7 @@ Signed-off-by: HZHY Device Tree Port <dev@hzhy.com>
 +				rockchip,pins = <0 RK_PB7 19 &pcfg_pull_up>;
 +			};
 +		};
-+		spi0_hzhy {
++		spi0_core3506 {
 +			/omit-if-no-ref/
 +			rm_io13_spi0_csn0: rm-io13-spi0-csn0 {
 +				rockchip,pins = <0 RK_PB5 14 &pcfg_pull_none>;
@@ -130,13 +130,13 @@ Signed-off-by: HZHY Device Tree Port <dev@hzhy.com>
 +				rockchip,pins = <0 RK_PC1 14 &pcfg_pull_none>;
 +			};
 +		};
-+		mclk_hzhy {
++		mclk_core3506 {
 +			/omit-if-no-ref/
 +			rm_io8_sai1_mclk: rm-io8-sai1-mclk {
 +				rockchip,pins = <0 RK_PB0 1 &pcfg_pull_none>;
 +			};
 +		};
-+		pwm0_ch3_hzhy {
++		pwm0_ch3_core3506 {
 +			/omit-if-no-ref/
 +			rm_io6_pwm0_ch3: rm-io6-pwm0-ch3 {
 +				rockchip,pins = <0 RK_PA6 4 &pcfg_pull_none>;

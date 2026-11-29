@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: (GPL-2.0+ OR MIT)
 /*
- * Copyright (c) 2025 HZHY Electronics Co., Ltd.
- *
- * HZ-RK3506SP MiniEVM common device tree include.
- * Ported from HZHY kernel-6.1 SDK to mainline Linux 7.1 / OpenWrt.
+ * LuckFox Core3506 common device tree include.
+ * Core board for the RK3506 (LuckFox), ported to mainline Linux 7.1 / OpenWrt.
  */
 
 #include "rk3506.dtsi"
 
 / {
-	model = "HZ-RK3506SP_MiniEVM";
-	compatible = "rockchip,rk3506-evb1-v10", "rockchip,rk3506";
+	model = "LuckFox Core3506";
+	compatible = "luckfox,core3506", "rockchip,rk3506";
 
 	/* PSCI is provided by the Rockchip OP-TEE secure monitor.
 	 * Linux brings up secondary CPUs via PSCI SMC calls. */

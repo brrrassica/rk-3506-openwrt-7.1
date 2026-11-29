@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: (GPL-2.0+ OR MIT)
 /*
- * Copyright (c) 2025 HZHY Electronics Co., Ltd.
- * HZ-RK3506SP MiniEVM — SD card boot variant (kernel + rootfs from SD).
+ * LuckFox Core3506 — microSD boot variant (kernel + rootfs from SD).
+ * Boot device tree for the LuckFox Core3506 core board.
  */
 
 /dts-v1/;
-#include "HZ-RK3506SP_MiniEVM.dtsi"
+#include "core3506.dtsi"
 
 / {
-	model = "HZ-RK3506SP_MiniEVM SD";
-	compatible = "rockchip,rk3506-evb1-v10", "rockchip,rk3506";
+	model = "LuckFox Core3506 (microSD)";
+	compatible = "luckfox,core3506", "rockchip,rk3506";
 	chosen {
 		/* rootfs on SD partition 2 (squashfs). The vendor U-Boot 2017.09 does
 		 * NOT propagate env bootargs into the kernel DT /chosen, so the
@@ -27,7 +27,7 @@
 		regulator-max-microvolt = <3300000>;
 		vin-supply = <&vcc_sys>;
 	};
-	/* vccio_sd (SD signaling voltage / vqmmc): fixed always-on 3.3V. The HZHY
+	/* vccio_sd (SD signaling voltage / vqmmc): fixed always-on 3.3V. The board
 	 * dts had a regulator-gpio defaulting to 1.8V (gpios-states=<0> -> the
 	 * 1800000 state), which starves SD init — SD negotiates at 3.3V before any
 	 * UHS switch. rk-forge proved fixed-3.3V works on this board
@@ -53,10 +53,10 @@
 	};
 };
 
-/* SD slot. The HZHY dts configured cd-gpios=<&gpio1 RK_PA3> + sd-uhs-sdr104 +
+/* SD slot. The board dts configured cd-gpios=<&gpio1 RK_PA3> + sd-uhs-sdr104 +
  * 1.8V vqmmc — none of which match THIS board: rk-forge proved the SD CD is on
  * gpio0_A2 and the card runs 3.3V-only (patches/linux/0005). Result with the
- * HZHY config: dwmmc_rockchip probed (bound, got CD GPIO, bus=400kHz) but never
+ * Vendor-SDK config: dwmmc_rockchip probed (bound, got CD GPIO, bus=400kHz) but never
  * detected the card -> no mmcblk0 -> rootwait spun forever (log
  * uart_20260719_0007). Rather than chase the CD pin, use broken-cd (driver
  * polls the card, no CD gpio needed) + no-1-8-v + fixed-3.3V vqmmc. The sdmmc

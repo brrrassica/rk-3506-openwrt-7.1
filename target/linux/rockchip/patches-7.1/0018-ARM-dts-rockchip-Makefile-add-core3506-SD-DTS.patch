@@ -1,10 +1,11 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: HZHY Device Tree Port <dev@hzhy.com>
+From: LuckFox Core3506 Port <dev@luckfox.com>
 Date: Sat, 05 Jul 2026 00:00:00 +0800
-Subject: [PATCH] ARM: dts: rockchip: Makefile: add HZHY MiniEVM SP DTS
+Subject: [PATCH] ARM: dts: rockchip: Makefile: add Core3506 SD DTS
 
-Add the HZ-RK3506SP MiniEVM EMMC/NAND board device trees to the build, drop TF variant.
-Signed-off-by: HZHY Device Tree Port <dev@hzhy.com>
+Build the LuckFox Core3506 (microSD boot variant) device tree.  The
+board has no eMMC; the microSD card is the only boot medium.
+Signed-off-by: LuckFox Core3506 Port <dev@luckfox.com>
 ---
  arch/arm/boot/dts/rockchip/Makefile | 2 ++
  1 file changed, 2 insertions(+)
@@ -12,9 +13,8 @@ Signed-off-by: HZHY Device Tree Port <dev@hzhy.com>
 diff --git a/arch/arm/boot/dts/rockchip/Makefile b/arch/arm/boot/dts/rockchip/Makefile
 --- a/arch/arm/boot/dts/rockchip/Makefile
 +++ b/arch/arm/boot/dts/rockchip/Makefile
-@@ -46,3 +46,5 @@
+@@ -46,3 +46,4 @@
  	rk3288-veyron-tiger.dtb \
  	rk3288-vyasa.dtb \
  	rk3506b-aes.dtb \
-+	HZ-RK3506SP_MiniEVM_EMMC.dtb \
-+	HZ-RK3506SP_MiniEVM_NAND.dtb
++	core3506_sd.dtb

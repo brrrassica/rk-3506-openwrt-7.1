@@ -3,7 +3,7 @@
 # flash-test.sh - Flash and boot-test helper for RK3506 OpenWrt images
 #
 # Features:
-#   1. Flash an eMMC image via upgrade_tool
+#   1. Write the sdcard image to the microSD card (no eMMC on this board)
 #   2. Monitor serial output to verify boot
 #   3. Save boot logs
 #
@@ -21,23 +21,17 @@ set -euo pipefail
 # ============================================================
 SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 FW_DIR="${SCRIPT_DIR}/bin/targets/rockchip/rk3506"
-LOADER_DIR="${SCRIPT_DIR}"
-LOADER_DIR2="${SCRIPT_DIR}/staging_dir/target-arm_cortex-a7+vfpv4_musl_eabi/image"
 
 # Default: squashfs image
-IMAGE_NAME="openwrt-rockchip-rk3506-hzhy_mini_evm_emmc-squashfs-emmc.img"
-# upgrade_tool DB requires Download Loader format ("LDR " header),
-# not the rksd format ("RKCP" header) used by idbloader.img.
-# rk3506_spl_loader_v1.04.110.bin is the prebuilt USB download loader.
-LOADER_NAME="rk3506_spl_loader_v1.04.110.bin"
+IMAGE_NAME="openwrt-rockchip-rk3506-core3506_sd-squashfs-sdcard.img"
+# The board has no eMMC; images are written to the microSD card with dd.
+SD_DEV="${SD_DEV:-}"
 
 # Serial settings
 SERIAL_DEV="${SERIAL_DEV:-/dev/ttyUSB0}"
 SERIAL_BAUD="${SERIAL_BAUD:-1500000}"
 LOG_DIR="${SCRIPT_DIR}/logs"
 
-# upgrade_tool path
-UPGRADE_TOOL="${UPGRADE_TOOL:-upgrade_tool}"
 
 # ============================================================
 # Colors
@@ -67,7 +61,6 @@ Options:
   -m monitor-only      Serial monitor only (no flashing)
   -p <serial_device>   Serial device (default: /dev/ttyUSB0)
   -b <baud_rate>       Serial baud rate (default: 1500000)
-  -l <loader_path>     Path to loader file
   -i <image_path>      Path to firmware image
   -s                   Skip flashing; only validate image files
   -h                   Show this help
@@ -89,13 +82,12 @@ FW_TYPE="squashfs"
 ACTION="flash-and-monitor"
 SKIP_FLASH=0
 
-while getopts "f:mp:b:l:i:sh" opt; do
+while getopts "f:mp:b:i:sh" opt; do
     case $opt in
         f) FW_TYPE="$OPTARG" ;;
         m) ACTION="monitor-only" ;;
         p) SERIAL_DEV="$OPTARG" ;;
         b) SERIAL_BAUD="$OPTARG" ;;
-        l) LOADER_OVERRIDE="$OPTARG" ;;
         i) IMAGE_OVERRIDE="$OPTARG" ;;
         s) SKIP_FLASH=1 ;;
         h) usage ;;
@@ -109,15 +101,14 @@ done
 check_prerequisites() {
     header "Check environment"
 
-    # Check upgrade_tool
-    if ! command -v "${UPGRADE_TOOL}" &>/dev/null; then
-        error "upgrade_tool not found. Please install it."
-        echo "  Install:"
-        echo "    wget https://github.com/rockchip-linux/rkdeveloptool/releases/... "
-        echo "    Or obtain upgrade_tool from Rockchip."
-        exit 1
+    # Check dd-capable block device when flashing
+    if [ "${ACTION}" != "monitor-only" ] && [ -z "${IMAGE_OVERRIDE:-}" ]; then
+        if [ -z "${SD_DEV}" ]; then
+            info "Candidate removable devices (choose the microSD card):"
+            lsblk -d -o NAME,SIZE,RM,MODEL | grep -E "sd|mmc" || true
+            info "Re-run with SD_DEV=/dev/sdX to select the card."
+        fi
     fi
-    info "upgrade_tool: $(command -v "${UPGRADE_TOOL}")"
 
     # Check serial tools
     local serial_tool=""
@@ -138,28 +129,11 @@ check_prerequisites() {
 
     # Check required files
     if [ "${ACTION}" != "monitor-only" ]; then
-        local loader=""
-        if [ -n "${LOADER_OVERRIDE:-}" ]; then
-            loader="${LOADER_OVERRIDE}"
-        elif [ -f "${LOADER_DIR}/${LOADER_NAME}" ]; then
-            loader="${LOADER_DIR}/${LOADER_NAME}"
-        elif [ -f "${LOADER_DIR2}/${LOADER_NAME}" ]; then
-            loader="${LOADER_DIR2}/${LOADER_NAME}"
-        else
-            error "Loader file not found!"
-            echo "  Searched in:"
-            echo "    ${LOADER_DIR}/${LOADER_NAME}"
-            echo "    ${LOADER_DIR2}/${LOADER_NAME}"
-            echo "  Ensure ${LOADER_NAME} exists in the project root directory."
-            exit 1
-        fi
-        info "Loader: ${loader} ($(du -h "$loader" | cut -f1))"
-
         local image=""
         if [ -n "${IMAGE_OVERRIDE:-}" ]; then
             image="${IMAGE_OVERRIDE}"
         else
-            image="${FW_DIR}/openwrt-rockchip-rk3506-hzhy_mini_evm_emmc-${FW_TYPE}-emmc.img"
+            image="${FW_DIR}/openwrt-rockchip-rk3506-core3506_sd-${FW_TYPE}-sdcard.img"
         fi
 
         if [ ! -f "$image" ]; then
@@ -182,80 +156,50 @@ check_prerequisites() {
 # Flash firmware
 # ============================================================
 flash_firmware() {
-    header "Flash firmware to eMMC"
+    header "Write firmware to microSD"
 
-    local loader=""
-    if [ -n "${LOADER_OVERRIDE:-}" ]; then
-        loader="${LOADER_OVERRIDE}"
-    elif [ -f "${LOADER_DIR}/${LOADER_NAME}" ]; then
-        loader="${LOADER_DIR}/${LOADER_NAME}"
-    elif [ -f "${LOADER_DIR2}/${LOADER_NAME}" ]; then
-        loader="${LOADER_DIR2}/${LOADER_NAME}"
-    else
-        error "Loader file not found!"
-        exit 1
-    fi
     local image=""
     if [ -n "${IMAGE_OVERRIDE:-}" ]; then
         image="${IMAGE_OVERRIDE}"
     else
-        image="${FW_DIR}/openwrt-rockchip-rk3506-hzhy_mini_evm_emmc-${FW_TYPE}-emmc.img"
+        image="${FW_DIR}/openwrt-rockchip-rk3506-core3506_sd-${FW_TYPE}-sdcard.img"
     fi
 
-    # Sanity check: should be a raw image (not an MBR/GPT disk image layout expected here)
-    if ! file "$image" | grep -qE "DOS/MBR boot sector|GPT"; then
-        warn "Image may not be a raw eMMC image; please verify:"
-        file "$image"
+    if [ ! -f "$image" ]; then
+        if [ -f "${image}.gz" ]; then
+            info "Found compressed image: ${image}.gz, extracting..."
+            gunzip -kf "${image}.gz"
+        else
+            error "Image file not found: ${image}"
+            exit 1
+        fi
     fi
 
-    # Step 1: list devices
-    info "Checking connected devices..."
-    ${UPGRADE_TOOL} LD || true
-
-    # Step 2: download loader
-    echo ""
-    info "Step 1/3: Download loader to device..."
-    info "Note: sudo may be required for USB access"
-    if ! sudo ${UPGRADE_TOOL} DB "${loader}"; then
-        error "Failed to download loader!"
-        echo "  Possible causes:"
-        echo "    1. Device not in Maskrom/Loader mode"
-        echo "    2. Unstable USB connection"
-        echo "    3. Insufficient permissions (try sudo)"
-        echo ""
-        echo "  Checklist:"
-        echo "    - Hold RECOVERY button"
-        echo "    - Connect USB"
-        echo "    - Power on"
-        echo "    - Release RECOVERY after ~3 seconds"
-        echo "    - Run '${UPGRADE_TOOL} LD' to list devices"
+    local dev="${SD_DEV:-}"
+    if [ -z "${dev}" ] || [ ! -b "${dev}" ]; then
+        error "Set SD_DEV=/dev/sdX (the microSD block device, not a partition)."
+        info "Candidates:"
+        lsblk -d -o NAME,SIZE,RM,MODEL | grep -E "sd|mmc" || true
         exit 1
     fi
-    info "Loader downloaded successfully."
-
-    # Step 3: write full image
-    echo ""
-    info "Step 2/3: Writing eMMC image (this may take several minutes)..."
-    info "Image size: $(du -h "$image" | cut -f1)"
-    info "Writing..."
-
-    if ! sudo ${UPGRADE_TOOL} WL 0 "${image}"; then
-        error "Failed to write image!"
+    case "${dev}" in
+        *[0-9]) error "Refusing: ${dev} looks like a partition — use the whole device."; exit 1 ;;
+    esac
+    if lsblk -no MOUNTPOINT "${dev}" | grep -q .; then
+        error "Refusing: ${dev} is mounted. Unmount it first."
         exit 1
     fi
-    info "Image written successfully."
 
-    # Step 4: reset device
-    echo ""
-    info "Step 3/3: Resetting device..."
-    if ! sudo ${UPGRADE_TOOL} RD; then
-        warn "Reset command failed; please reset the board manually."
-    else
-        info "Device reset. Unplug USB and boot from DC power."
-    fi
+    info "Image:  ${image} ($(du -h "$image" | cut -f1))"
+    info "Device: ${dev} ($(lsblk -dno SIZE "${dev}"))"
+    warn "ALL DATA on ${dev} will be destroyed."
+    read -r -p "Type 'yes' to write: " answer
+    [[ "$answer" == "yes" ]] || { info "Aborted."; exit 0; }
 
-    echo ""
-    info "Flashing complete."
+    info "Writing (this may take several minutes)..."
+    sudo dd if="$image" of="$dev" bs=4M conv=fsync status=progress
+    sync
+    info "Image written. Insert the card into the Core3506 and power on."
 }
 
 # ============================================================
@@ -336,7 +280,7 @@ verify_image() {
 
     info "Verifying images with sha256sums..."
     cd "${FW_DIR}"
-    if grep -E "emmc" "${sha256_file}" | sha256sum -c --ignore-missing 2>/dev/null; then
+    if grep -E "sdcard" "${sha256_file}" | sha256sum -c --ignore-missing 2>/dev/null; then
         info "Verification passed"
     else
         warn "Some checksums failed; check file integrity"
@@ -398,7 +342,7 @@ main() {
     echo ""
     echo -e "${CYAN}▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓${NC}"
     echo -e "${CYAN}▓${NC}  RK3506 OpenWrt flash and boot-test tool                   ${CYAN}▓${NC}"
-    echo -e "${CYAN}▓${NC}  Board: HZHY RK3506SP MiniEVM (eMMC)                       ${CYAN}▓${NC}"
+    echo -e "${CYAN}▓${NC}  Board: LuckFox Core3506 (microSD)                         ${CYAN}▓${NC}"
     echo -e "${CYAN}▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓${NC}"
     echo ""
 
@@ -414,14 +358,8 @@ main() {
                 monitor_serial
             else
                 echo ""
-                warn "Ensure the board is in Maskrom/Loader mode!"
-                warn "Steps: hold RECOVERY -> connect USB -> power on -> release after ~3s"
+                warn "Flash the microSD card (flash_firmware will prompt), then insert and power on."
                 echo ""
-                read -r -p "Is the board in Maskrom mode? [y/N] " confirm
-                if [[ ! "$confirm" =~ ^[yY] ]]; then
-                    info "Aborted. Use -m for serial monitor only."
-                    exit 0
-                fi
 
                 verify_image
                 flash_firmware

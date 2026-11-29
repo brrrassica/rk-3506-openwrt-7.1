@@ -20,7 +20,7 @@ The following is a partial adaptation only. **There is no guarantee** the system
 - DDR firmware `rk3506_ddr_750MHz_v1.04.bin` integration
 - Initial image packaging and boot script work
 - Kernel patches **not fully validated**; they should ideally be regenerated from the Ubuntu SDK kernel sources
-- Only briefly tested on **HZ-RK3506SP MiniEVM** (eMMC/NAND)
+- Only briefly tested on **LuckFox Core3506** (microSD; the board has no eMMC)
 - Ethernet, display, audio, and other peripherals are **not thoroughly tested**
 
 ## Modified files (summary)
@@ -42,7 +42,7 @@ The following is a partial adaptation only. **There is no guarantee** the system
 - DDR firmware: `rk3506_ddr_750MHz_v1.04.bin` (placed under `dl/` in a typical build setup)
 
 ### 5. Image packaging
-- `target/linux/rockchip/image/rk3506.mk` — device definitions (HZ-RK3506SP MiniEVM)
+- `target/linux/rockchip/image/rk3506.mk` — device definitions (LuckFox Core3506, microSD)
 - `target/linux/rockchip/image/rk3506.bootscript` — U-Boot boot script
 - `target/linux/rockchip/image/Makefile` — adds `rk3506-img` build steps
 
@@ -100,7 +100,7 @@ Items to configure per board:
 
 **5. More board support**
 
-Currently only HZ-RK3506SP MiniEVM is targeted. Possible future additions:
+Currently only the LuckFox Core3506 is targeted. Possible future additions:
 - Luckfox Lyra Pi W
 - ArmSoM Forge1
 - Other RK3506 boards

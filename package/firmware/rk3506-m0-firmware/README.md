@@ -1,7 +1,7 @@
 # RK3506 Cortex-M0 firmware (m0rt)
 
 Firmware and boot plumbing for the RK3506's Cortex-M0 subsystem on the
-HZ-RK3506SP_MiniEVM, built and shipped as an OpenWrt image.  Sources of
+LuckFox Core3506, built and shipped as an OpenWrt image.  Sources of
 truth live in the [brrrassica/rk3506-mcu](https://github.com/brrrassica/rk3506-mcu)
 fork; this package mirrors `m0rt/` in-tree and cross-compiles it with
 the target toolchain (pure Thumb-1, `-nostdlib`, **no libgcc** — the

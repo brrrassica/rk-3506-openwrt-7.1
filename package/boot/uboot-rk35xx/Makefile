@@ -60,8 +60,7 @@ define U-Boot/evb-rk3506
   BUILD_DEVICES:= \
     luckfox_lyra \
     armsom_forge1 \
-    hzhy_mini_evm_emmc \
-    hzhy_mini_evm_nand
+    core3506_sd
   DEPENDS:=+PACKAGE_u-boot-evb-rk3506:trusted-firmware-a-rk3506
   TOS:=rk3506_tee_v2.40.bin
   DDR:=rk3506_ddr_750MHz_v1.06.bin

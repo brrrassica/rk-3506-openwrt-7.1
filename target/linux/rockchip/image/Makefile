@@ -12,7 +12,7 @@ endef
 define Image/Prepare
 	# Copy HZ DTB from KDIR (OpenWrt DTC output) to kernel DTS tree (for mkimage FIT)
 	# Runs after compile-dtb (via image_prepare: compile compile-dtb)
-	for f in HZ-RK3506SP_MiniEVM_EMMC HZ-RK3506SP_MiniEVM_NAND HZ-RK3506SP_MiniEVM_SD; do \
+	for f in core3506_sd; do \
 		if [ -f "$(KDIR)/image-$$$$f.dtb" ]; then \
 			$(CP) "$(KDIR)/image-$$$$f.dtb" "$(DTS_DIR)/rockchip/$$$$f.dtb"; \
 		fi; \
@@ -83,9 +83,9 @@ define Device/Default
 	KERNEL = kernel-bin | lzma | fit lzma $$(DTS_DIR)/$$(DEVICE_DTS).dtb
 	BOOT_SCRIPT :=
 	BOOT_FLOW := pine64-img
-	IMAGES := sysupgrade.img.gz emmc.img
+	IMAGES := sysupgrade.img.gz sdcard.img
 	IMAGE/sysupgrade.img.gz = boot-common | boot-script $$(BOOT_SCRIPT) | $$(BOOT_FLOW) | gzip | append-metadata
-	IMAGE/emmc.img = boot-common | boot-script $$(BOOT_SCRIPT) | $$(BOOT_FLOW)
+	IMAGE/sdcard.img = boot-common | boot-script $$(BOOT_SCRIPT) | $$(BOOT_FLOW)
 	DEVICE_DTS = rockchip/$$(SOC)-$(lastword $(subst _, ,$(1)))
 	UBOOT_DEVICE_NAME = $(lastword $(subst _, ,$(1)))-$$(SOC)
 endef

@@ -36,42 +36,22 @@ define Device/rk3506
 endef
 
 ### Devices ###
+# The board has no eMMC; boot media is the microSD card.  Only the SD
+# device variant is built (the SD dts is selected explicitly).
 
-define Device/hzhy_mini_evm_emmc
+### Devices ###
+# The LuckFox Core3506 has no eMMC; boot media is the microSD card.  Only
+# the SD device variant is built.
+
+define Device/core3506_sd
   $(Device/rk3506)
-  DEVICE_VENDOR := HZHY
-  DEVICE_MODEL := RK3506SP MiniEVM (eMMC)
-  DEVICE_DTS := rockchip/HZ-RK3506SP_MiniEVM_EMMC
+  DEVICE_VENDOR := LuckFox
+  DEVICE_MODEL := Core3506 (microSD)
+  DEVICE_DTS := rockchip/core3506_sd
   DEVICE_PACKAGES := kmod-usb-hid kmod-usb-ohci kmod-usb2 kmod-usb-storage \
     kmod-usb-storage-extras kmod-usb-net kmod-usb-core kmod-gpio-button-hotplug \
     urandom-seed
   KERNEL := kernel-bin | lzma | fit lzma $$(DTS_DIR)/$$(DEVICE_DTS).dtb
   BOOT_SCRIPT := rk3506
 endef
-TARGET_DEVICES += hzhy_mini_evm_emmc
-
-define Device/hzhy_mini_evm_nand
-  $(Device/rk3506)
-  DEVICE_VENDOR := HZHY
-  DEVICE_MODEL := RK3506SP MiniEVM (NAND)
-  DEVICE_DTS := rockchip/HZ-RK3506SP_MiniEVM_NAND
-  DEVICE_PACKAGES := kmod-usb-hid kmod-usb-ohci kmod-usb2 kmod-usb-storage \
-    kmod-usb-storage-extras kmod-usb-net kmod-usb-core kmod-gpio-button-hotplug \
-    kmod-mtd-rw urandom-seed
-  KERNEL := kernel-bin | lzma | fit lzma $$(DTS_DIR)/$$(DEVICE_DTS).dtb
-  BOOT_SCRIPT := rk3506
-endef
-TARGET_DEVICES += hzhy_mini_evm_nand
-
-define Device/hzhy_mini_evm_sd
-  $(Device/rk3506)
-  DEVICE_VENDOR := HZHY
-  DEVICE_MODEL := RK3506SP MiniEVM (SD)
-  DEVICE_DTS := rockchip/HZ-RK3506SP_MiniEVM_SD
-  DEVICE_PACKAGES := kmod-usb-hid kmod-usb-ohci kmod-usb2 kmod-usb-storage \
-    kmod-usb-storage-extras kmod-usb-net kmod-usb-core kmod-gpio-button-hotplug \
-    urandom-seed
-  KERNEL := kernel-bin | lzma | fit lzma $$(DTS_DIR)/$$(DEVICE_DTS).dtb
-  BOOT_SCRIPT := rk3506
-endef
-TARGET_DEVICES += hzhy_mini_evm_sd
+TARGET_DEVICES += core3506_sd

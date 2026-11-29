@@ -9,9 +9,7 @@
 board_config_update
 
 case "$(board_name)" in
-	hzhy,rk3506sp-mini-evm|\
-	hzhy,rk3506sp-mini-evm-emmc|\
-	hzhy,rk3506sp-mini-evm-nand)
+	luckfox,core3506)
 		ucidef_set_led_netdev "wan" "WAN" "green:wan" "eth0"
 		;;
 esac
