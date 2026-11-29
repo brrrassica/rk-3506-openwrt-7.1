@@ -93,6 +93,17 @@
 		status = "okay";
 	};
 
+	/*
+	 * Userspace mailbox bridge: /dev/m0mbox (rk3506-mbox-client).
+	 * write {u32 cmd, u32 data} -> one message to the M0 (m0rt
+	 * services it and pulses the doorbell); read -> next M0 msg.
+	 */
+	m0mbox: m0-mbox-client {
+		compatible = "rockchip,rk3506-m0-mbox-client";
+		mboxes = <&mailbox1 0>;
+		status = "okay";
+	};
+
 	memory@0 {
 		device_type = "memory";
 		reg = <0x0 0x20000000>;

@@ -44,6 +44,8 @@
 #include <linux/platform_device.h>
 #include <linux/slab.h>
 
+#include "rk3506_mbox.h"
+
 #define A2B_INTEN	0x00
 #define A2B_STATUS	0x04
 #define A2B_CMD		0x08
@@ -59,10 +61,7 @@
 #define ST_MASK		GENMASK(1, 0)
 #define TRIGGER_SHIFT	8
 
-struct rk3506_mbox_msg {
-	u32 cmd;
-	u32 data;
-};
+#include "rk3506_mbox.h"
 
 struct rk3506_mbox {
 	struct mbox_controller mbox;
