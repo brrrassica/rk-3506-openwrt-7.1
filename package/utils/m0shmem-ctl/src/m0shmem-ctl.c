@@ -28,29 +28,7 @@
 
 #define DEV "/dev/m0shmem"
 
-/* shmem_ping firmware layout contract (mcu_firmware/shmem_ping.c) */
-#define OFF_MAGIC	0x00
-#define OFF_FWVER	0x04
-#define OFF_PINGSEQ	0x08
-#define OFF_PONG	0x0C
-#define OFF_ALIVE	0x10
-#define OFF_LASTSEQ	0x14
-#define OFF_UPTIME	0x18
-/* spi_xfer firmware contract */
-#define OFF_SPI_MAGIC	0x140
-#define OFF_SPI_CS	0x144
-#define OFF_SPI_BAUDDIV	0x148
-#define OFF_SPI_MODE	0x14C
-#define OFF_SPI_LEN	0x150
-#define OFF_SPI_STATUS	0x154
-#define OFF_SPI_XFERS	0x158
-#define OFF_SPI_TX	0x180
-#define OFF_SPI_RX	0x1C0
-#define SPI_MAGIC	0x53505831u	/* "SPX1" */
-#define OFF_REQ		0x40
-#define OFF_ECHO	0x80
-#define PAYLOAD_LEN	64
-#define SHMEM_MAGIC	0x484D3053u	/* "HSM0" */
+#include "shmem_layout.h"
 
 static uint32_t rd(uint32_t *mem, unsigned off)
 {
@@ -68,9 +46,9 @@ static int do_tickrate(uint32_t *mem, unsigned secs)
 		return 1;
 	}
 
-	t0 = rd(mem, OFF_UPTIME);
+	t0 = rd(mem, OFF_UPTIME_TICKS);
 	sleep(secs > 0 ? secs : 2);
-	t1 = rd(mem, OFF_UPTIME);
+	t1 = rd(mem, OFF_UPTIME_TICKS);
 
 	if (t1 <= t0) {
 		fprintf(stderr, "no SysTick progress — check FW version (needs >= 2)\n");
@@ -135,13 +113,13 @@ static int do_spi(uint32_t *mem, int cs, uint32_t bauddiv, uint32_t mode,
 	*(volatile uint32_t *)((char *)mem + OFF_SPI_MODE) = mode;
 	*(volatile uint32_t *)((char *)mem + OFF_SPI_LEN) = len;
 
-	xfers0 = rd(mem, OFF_SPI_XFERS);
+	xfers0 = rd(mem, OFF_SPI_XFER_COUNT);
 	/* changing the magic is the commit signal */
 	*(volatile uint32_t *)((char *)mem + OFF_SPI_MAGIC) =
 		rd(mem, OFF_SPI_MAGIC) + 1;
 
 	for (i = 0; i < 200000000u; i++) {
-		if (rd(mem, OFF_SPI_XFERS) != xfers0)
+		if (rd(mem, OFF_SPI_XFER_COUNT) != xfers0)
 			break;
 		if (i == 199999999u) {
 			fprintf(stderr, "timeout waiting for M0 transfer\n");
@@ -150,7 +128,7 @@ static int do_spi(uint32_t *mem, int cs, uint32_t bauddiv, uint32_t mode,
 	}
 
 	printf("status=0x%08x xfer_count=%u rx=",
-	       rd(mem, OFF_SPI_STATUS), rd(mem, OFF_SPI_XFERS));
+	       rd(mem, OFF_SPI_STATUS), rd(mem, OFF_SPI_XFER_COUNT));
 	for (i = 0; i < len; i++)
 		printf("%02x", rx[i]);
 	printf("\n");
@@ -172,17 +150,17 @@ static int do_ping(uint32_t *mem, const char *text)
 
 	/* fill payload: given text padded with a byte pattern */
 	for (i = 0; i < PAYLOAD_LEN; i++)
-		((volatile uint8_t *)((char *)mem + OFF_REQ))[i] =
+		((volatile uint8_t *)((char *)mem + OFF_REQ_PAYLOAD))[i] =
 			text[i] ? text[i] : (uint8_t)('A' + (i % 26));
 
-	seq = rd(mem, OFF_PINGSEQ) + 1;
-	*(volatile uint32_t *)((char *)mem + OFF_PINGSEQ) = seq;
+	seq = rd(mem, OFF_PING_SEQ) + 1;
+	*(volatile uint32_t *)((char *)mem + OFF_PING_SEQ) = seq;
 
 	/* M0 bumps pong_count after copying the echo; sequence numbers
 	 * make stale pongs from a previous run harmless.  Timeout via the
 	 * M0's alive counter: if it stops ticking the firmware is gone. */
 	uint32_t alive0 = rd(mem, OFF_ALIVE);
-	while (rd(mem, OFF_LASTSEQ) != seq) {
+	while (rd(mem, OFF_LAST_SEQ) != seq) {
 		if (rd(mem, OFF_ALIVE) == alive0) {
 			/* avoid a tight re-read of the same latched value in
 			 * registers: give the loop something volatile to chew */
@@ -196,16 +174,16 @@ static int do_ping(uint32_t *mem, const char *text)
 	}
 
 	for (i = 0; i < PAYLOAD_LEN; i++)
-		echo[i] = ((volatile uint8_t *)((char *)mem + OFF_ECHO))[i];
+		echo[i] = ((volatile uint8_t *)((char *)mem + OFF_ECHO_PAYLOAD))[i];
 	echo[PAYLOAD_LEN] = 0;
 
-	if (memcmp(echo, (const void *)((char *)mem + OFF_REQ), PAYLOAD_LEN) != 0) {
+	if (memcmp(echo, (const void *)((char *)mem + OFF_REQ_PAYLOAD), PAYLOAD_LEN) != 0) {
 		fprintf(stderr, "ECHO MISMATCH\n");
 		return 1;
 	}
 
 	printf("pong: seq=%u alive=%u fw=%u echo[0..%d]=\"%.20s\"\n",
-	       seq, rd(mem, OFF_ALIVE), rd(mem, OFF_FWVER), PAYLOAD_LEN - 1, echo);
+	       seq, rd(mem, OFF_ALIVE), rd(mem, OFF_FW_VERSION), PAYLOAD_LEN - 1, echo);
 	return 0;
 }
 
