@@ -55,7 +55,7 @@
 			      "sclk_uart4", "pclk_uart4",
 			      "clk_spi1", "pclk_spi1";
 		resets = <&cru SRST_H_M0>, <&cru SRST_M0_JTAG>,
-			 <&cru SRST_HRESETN_M0_AC>;
+			 <&cru SRST_H_M0_AC>;
 		reset-names = "h_m0", "m0_jtag", "hresetn_m0_ac";
 		memory-region = <&m0_shmem>;
 		/* Run the M0 core at its maximum frequency (TRM: 200 MHz).
