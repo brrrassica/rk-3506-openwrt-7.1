@@ -23,6 +23,10 @@
 //   m0shmem-ctl mboxtx <cmd> <data> request an M0->A7 mailbox send via
 //                                   the m0rt TX window (seq bump); the
 //                                   message surfaces on /dev/m0mbox read
+//   m0shmem-ctl doorbell <gpio-base> <pin> [ah]
+//                                   arm the M0's GPIO doorbell (commit
+//                                   DBL1 magic at 0x200); M0->A7
+//                                   events pulse the pin afterwards
 //
 // The window is a firmware<->Linux contract (see mcu_firmware/shmem_ping.c
 // in the rk3506-mcu repo for the M0 side).
@@ -235,6 +239,29 @@ static int do_mbox(uint32_t *mem, uint32_t block_base, unsigned secs)
 	return 0;
 }
 
+static int do_doorbell(uint32_t *mem, uint32_t gpio_base, uint32_t pin,
+		       int active_high)
+{
+	if (rd(mem, OFF_MAGIC) != SHMEM_MAGIC) {
+		fprintf(stderr, "bad magic 0x%08x — is the M0 running m0rt?\n",
+			rd(mem, OFF_MAGIC));
+		return 1;
+	}
+
+	/* config: gpio base/pin/level first, magic last (fw commit
+	 * pattern — the M0 resets ring_count and programs the pad) */
+	((volatile uint32_t *)((char *)mem + OFF_DB_GPIO_BASE))[0] = gpio_base;
+	((volatile uint32_t *)((char *)mem + OFF_DB_PIN))[0] = pin;
+	((volatile uint32_t *)((char *)mem + OFF_DB_ACTIVE_HIGH))[0] =
+		active_high ? 1u : 0u;
+	((volatile uint32_t *)((char *)mem + OFF_DB_MAGIC))[0] = DB_MAGIC;
+	printf("doorbell: gpio 0x%08x pin %u active-%s configured "
+	       "(ring_count %u)\n",
+	       gpio_base, pin, active_high ? "high" : "low",
+	       rd(mem, OFF_DB_RING_COUNT));
+	return 0;
+}
+
 static void do_info(uint32_t *mem)
 {
 	uint32_t fw = rd(mem, OFF_FW_VERSION);
@@ -278,7 +305,7 @@ int main(int argc, char **argv)
 	}
 
 	if (argc < 2) {
-		fprintf(stderr, "usage: %s info | dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs] | spi <cs> <bauddiv> <mode> <hex> | mbox <block-base> [secs] | mboxtx <cmd> <data>\n", argv[0]);
+		fprintf(stderr, "usage: %s info | dump [count] | poke <off> <val> | wait <off> <val> [mask] | ping [text] | tickrate [secs] | spi <cs> <bauddiv> <mode> <hex> | mbox <block-base> [secs] | mboxtx <cmd> <data> | doorbell <gpio-base> <pin> [active-high]\n", argv[0]);
 		return 1;
 	}
 
@@ -308,6 +335,12 @@ int main(int argc, char **argv)
 			rd(mem, OFF_MBOX_TX_SEQ) + 1;
 		printf("mboxtx: seq=%u requested\n", rd(mem, OFF_MBOX_TX_SEQ));
 		return 0;
+	} else if (!strcmp(argv[1], "doorbell") && argc >= 4) {
+		/* arm the M0's GPIO doorbell: <gpio-bank-base> <pin>
+		 * [active-high, default 1]; M0->A7 events pulse it */
+		return do_doorbell(mem, (uint32_t)strtoul(argv[2], NULL, 0),
+				   (uint32_t)strtoul(argv[3], NULL, 0),
+				   argc > 4 ? atoi(argv[4]) : 1);
 	} else if (!strcmp(argv[1], "poke") && argc >= 4) {
 		size_t off = strtoul(argv[2], NULL, 0);
 		uint32_t val = (uint32_t)strtoul(argv[3], NULL, 0);

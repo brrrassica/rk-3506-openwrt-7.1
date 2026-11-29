@@ -71,5 +71,6 @@ busy-check is the A7-side ack, not a confirmed hardware TX_DONE mirror.
   address" (ELF must be TCM-relative) and "M0 MCU FW is too big".
 - No `mbox` output — `/dev/m0mbox` present?  fw_version ≥ 5?
   `PCLK_MAILBOX` ungated?
-- Doorbell silent — gpio bank clocks in the mcu node's clock list,
-  pin not claimed by Linux, `ring_count` growing?
+- Doorbell silent — arm it first (`m0shmem-ctl doorbell <bank> <pin>`
+  commits the `DBL1` config); gpio bank clocks in the mcu node's
+  clock list, pin not claimed by Linux, `ring_count` growing?
