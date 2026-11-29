@@ -217,6 +217,8 @@ static int do_mbox(uint32_t *mem, uint32_t block_base, unsigned secs)
 	printf("mbox: block 0x%08x, waiting %us for M0-published messages...\n",
 	       block_base, secs);
 	for (unsigned waited = 0; secs == 0 || waited < secs; waited++) {
+		uint32_t alive = rd(mem, OFF_ALIVE);
+
 		if (count[0] != seen) {
 			seen = count[0];
 			printf("msg %u: cmd=0x%08x data=0x%08x\n", seen,
@@ -225,6 +227,10 @@ static int do_mbox(uint32_t *mem, uint32_t block_base, unsigned secs)
 			fflush(stdout);
 		}
 		sleep(1);
+		if (rd(mem, OFF_ALIVE) == alive) {
+			fprintf(stderr, "timeout: M0 not alive\n");
+			return 1;
+		}
 	}
 	return 0;
 }
