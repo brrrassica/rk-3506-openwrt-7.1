@@ -270,6 +270,42 @@ static int do_mbox(uint32_t *mem, uint32_t block_base, unsigned secs)
 	return 0;
 }
 
+static int do_mboxtx(uint32_t *mem, uint32_t cmd, uint32_t data)
+{
+	uint32_t seq0, count0, i;
+
+	if (rd(mem, OFF_MBOX_MAGIC) != MBOX_MAGIC) {
+		fprintf(stderr, "mbox service not configured — run "
+			"'m0shmem-ctl mbox <block-base>' first\n");
+		return 1;
+	}
+
+	seq0 = rd(mem, OFF_MBOX_TX_SEQ);
+	count0 = rd(mem, OFF_MBOX_TX_COUNT);
+	((volatile uint32_t *)((char *)mem + OFF_MBOX_TX_CMD))[0] = cmd;
+	((volatile uint32_t *)((char *)mem + OFF_MBOX_TX_DATA))[0] = data;
+	/* seq bump last = commit signal; the M0 skips the send (busy) if
+	 * B2A_STATUS RX_DONE is still set, i.e. the A7 has not yet acked
+	 * the previous message — detect that via tx_count not moving */
+	((volatile uint32_t *)((char *)mem + OFF_MBOX_TX_SEQ))[0] = seq0 + 1;
+
+	for (i = 0; i < 50000000u; i++) {
+		if (rd(mem, OFF_MBOX_TX_COUNT) != count0)
+			break;
+		if (i == 49999999u) {
+			fprintf(stderr, "mboxtx: no send within timeout — "
+				"busy (A7 has not acked the previous M0 "
+				"message; re-run to retry) or the M0 mbox "
+				"service is not running\n");
+			return 1;
+		}
+	}
+
+	printf("mboxtx: sent cmd=%u data=0x%08x seq=%u tx_count=%u\n",
+	       cmd, data, seq0 + 1, rd(mem, OFF_MBOX_TX_COUNT));
+	return 0;
+}
+
 static int do_uart4(uint32_t *mem, uint32_t sclk, uint32_t baud,
 		    uint32_t rmio_tx, uint32_t rmio_rx)
 {
@@ -391,14 +427,8 @@ int main(int argc, char **argv)
 			       argc > 3 ? (unsigned)atoi(argv[3]) : 0);
 	} else if (!strcmp(argv[1], "mboxtx") && argc >= 4) {
 		/* request an M0->A7 mailbox send via the m0rt TX window */
-		((volatile uint32_t *)((char *)mem + OFF_MBOX_TX_CMD))[0] =
-			(uint32_t)strtoul(argv[2], NULL, 0);
-		((volatile uint32_t *)((char *)mem + OFF_MBOX_TX_DATA))[0] =
-			(uint32_t)strtoul(argv[3], NULL, 0);
-		((volatile uint32_t *)((char *)mem + OFF_MBOX_TX_SEQ))[0] =
-			rd(mem, OFF_MBOX_TX_SEQ) + 1;
-		printf("mboxtx: seq=%u requested\n", rd(mem, OFF_MBOX_TX_SEQ));
-		return 0;
+		return do_mboxtx(mem, (uint32_t)strtoul(argv[2], NULL, 0),
+				 (uint32_t)strtoul(argv[3], NULL, 0));
 	} else if (!strcmp(argv[1], "doorbell") && argc >= 4) {
 		/* arm the M0's GPIO doorbell: <gpio-bank-base> <pin>
 		 * [active-high, default 1]; M0->A7 events pulse it */

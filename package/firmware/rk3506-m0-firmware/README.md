@@ -79,6 +79,12 @@ write is the trigger).  m0rt services the half interrupt-driven
 writing RX_DONE back,
 
 M0→A7: `m0shmem-ctl mboxtx <cmd> <data>` (or any window writer) fills
+the TX window and bumps `tx_seq` (the commit signal).  The M0 checks
+`B2A_STATUS.RX_DONE` before sending: that bit is set by hardware on its
+own write and cleared by the A7 driver's IRQ handler, so "busy" means
+the A7 has not yet consumed the previous message — the send is skipped
+and `tx_count` does not move.  `mboxtx` waits for `tx_count` to grow
+and reports the busy/timeout case instead of assuming success.
 tx_cmd/tx_data and bumps tx_seq; m0rt mirrors the send into the B2A
 half once the previous message is acked by the A7 IRQ; the controller
 IRQ delivers it to the client's `read()`/`poll()`.
