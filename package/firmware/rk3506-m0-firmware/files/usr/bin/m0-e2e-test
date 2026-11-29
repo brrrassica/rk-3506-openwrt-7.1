@@ -47,11 +47,24 @@ fi
 m0shmem-ctl mbox $MBOX_BLOCK $MBOX_SECS &
 LISTENER=$!
 sleep 1
-# {u32 cmd, u32 data} little endian: cmd=0x5754, data=0xE2E5
+# {u32 cmd, u32 data} little endian: cmd=0x00000554, data=0x000006e5
 printf '\124\005\000\000\345\006\000\000' > /dev/m0mbox || fail "mbox send"
 wait $LISTENER || fail "mbox listener"
+
+# 5. mailbox TX: ask the M0 to send (m0shmem-ctl mboxtx bumps tx_seq);
+#    the message surfaces on /dev/m0mbox read()
+echo "== mboxtx (M0 -> A7) =="
+m0shmem-ctl mboxtx 0x06e5 0x5754 || fail "mboxtx request"
+rply="$(timeout 10 dd if=/dev/m0mbox bs=8 count=1 2>/dev/null | od -An -tx4 | tr -s ' ')"
+[ -n "$(echo "$rply" | tr -d ' \n')" ] || fail "no M0 message on /dev/m0mbox"
+echo "mboxtx reply: $rply"
+case "$rply" in
+	*000006e5*00005754*) ;;
+	*) fail "unexpected M0 message: $rply (want cmd=0x06e5 data=0x5754)" ;;
+esac
+
 m0shmem-ctl poke 0x214 0 >/dev/null 2>&1 || true	# disarm M0 service
 
-# 5. doorbell counters grew?
+# 6. doorbell counters grew?
 echo "== done =="
 echo "PASS: all M0 services responded"
