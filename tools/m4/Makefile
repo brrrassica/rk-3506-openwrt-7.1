@@ -19,6 +19,11 @@ HOST_BUILD_PARALLEL:=1
 include $(INCLUDE_DIR)/host-build.mk
 
 HOST_CONFIGURE_VARS += gl_cv_func_strstr_linear=no
+# Host GCC >= 15 defaults to C23, which rejects the prefix
+# __attribute__ form used by m4 1.4.19's bundled gnulib
+# (gl_oset.h: "expected identifier or '(' before 'int'").
+# Force the older C standard for the host build.
+HOST_CONFIGURE_VARS += CFLAGS="$(HOST_CFLAGS) -std=gnu99"
 
 define Host/Uninstall
 	-$(call Host/Compile/Default,uninstall)
