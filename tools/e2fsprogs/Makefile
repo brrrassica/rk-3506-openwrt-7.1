@@ -19,6 +19,11 @@ HOST_BUILD_PARALLEL:=1
 
 include $(INCLUDE_DIR)/host-build.mk
 
+# Host GCC >= 15 defaults to C23, where bool is a keyword; e2fsprogs
+# 1.47.0's bundled tdb.c does 'typedef int bool' -> "cannot be defined
+# via typedef".  Force the older C standard for the host build.
+HOST_CFLAGS += -std=gnu99
+
 ifneq ($(shell $(HOSTCC) --version | grep clang),)
   HOST_CFLAGS += -D__GNUC_PREREQ\(...\)=0 -Dloff_t=off_t
 endif
