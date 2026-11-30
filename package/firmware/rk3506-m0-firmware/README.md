@@ -89,6 +89,8 @@ own write and cleared by the A7 driver's IRQ handler, so "busy" means
 the A7 has not yet consumed the previous message — the send is skipped
 and `tx_count` does not move.  `mboxtx` waits for `tx_count` to grow
 and reports the busy/timeout case instead of assuming success.
+Re-running `mbox` with a different block base re-initialises the
+service (base change is the re-config signal; needs fw_version >= 7).
 tx_cmd/tx_data and bumps tx_seq; m0rt mirrors the send into the B2A
 half once the previous message is acked by the A7 IRQ; the controller
 IRQ delivers it to the client's `read()`/`poll()`.
