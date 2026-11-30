@@ -1,0 +1,52 @@
+gcc host build: safe-ctype.h vs libstdc++ 16 (host GCC >= 15)
+
+include/safe-ctype.h poisons the <ctype.h> names with error macros.
+With libstdc++ 16 headers, <locale>'s locale_facets.h (reached from
+gcc's own C++ sources via system.h) declares the two-argument
+std::toupper(charT, const locale&) / std::isspace templates, which the
+poison macros break ("macro 'isspace' passed 2 arguments" / "expected
+unqualified-id before '{' token").  In C++ mode skip the whole poison
+block: gcc's code uses the SAFE_CTYPE names (ISALPHA, TOUPPER, ...)
+anyway, and unqualified is*/to* then resolve to the declared
+functions.
+
+--- a/include/safe-ctype.h
++++ b/include/safe-ctype.h
+@@ -118,33 +118,39 @@
+    So we include ctype.h here and then immediately redefine its macros.  */
+
+ #include <ctype.h>
++#ifndef __cplusplus
++/* libstdc++ 16 headers declare two-argument std::isalpha etc. and
++   std::toupper templates (locale_facets.h); the poison macros break
++   them.  gcc's C++ code uses the SAFE_CTYPE names (ISALPHA, TOUPPER,
++   ...) anyway. */
+ #undef isalpha
+ #define isalpha(c) do_not_use_isalpha_with_safe_ctype
+ #undef isalnum
+ #define isalnum(c) do_not_use_isalnum_with_safe_ctype
+ #undef iscntrl
+ #define iscntrl(c) do_not_use_iscntrl_with_safe_ctype
+ #undef isdigit
+ #define isdigit(c) do_not_use_isdigit_with_safe_ctype
+ #undef isgraph
+ #define isgraph(c) do_not_use_isgraph_with_safe_ctype
+ #undef islower
+ #define islower(c) do_not_use_islower_with_safe_ctype
+ #undef isprint
+ #define isprint(c) do_not_use_isprint_with_safe_ctype
+ #undef ispunct
+ #define ispunct(c) do_not_use_ispunct_with_safe_ctype
+ #undef isspace
+ #define isspace(c) do_not_use_isspace_with_safe_ctype
+ #undef isupper
+ #define isupper(c) do_not_use_isupper_with_safe_ctype
+ #undef isxdigit
+ #define isxdigit(c) do_not_use_isxdigit_with_safe_ctype
+ #undef toupper
+ #define toupper(c) do_not_use_toupper_with_safe_ctype
+ #undef tolower
+ #define tolower(c) do_not_use_tolower_with_safe_ctype
++#endif
+
+ #endif /* SAFE_CTYPE_H */
