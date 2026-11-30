@@ -1,0 +1,48 @@
+cmake host build: drop the GHS (Green Hills MULTI) generator
+
+With host GCC >= 14 the bootstrap build fails to link: cmake.o emits
+weak template instantiations of
+cmGlobalGeneratorSimpleFactory<cmGlobalGhsMultiGenerator> whose bodies
+reference cmGlobalGhsMultiGenerator::GetDocumentation() and the
+constructor, but the GHS sources are not in the bootstrap source
+list.  The generator is deprecated upstream and removed in CMake
+3.32; drop it from the OpenWrt host build entirely.
+
+--- a/Source/cmake.cxx
++++ b/Source/cmake.cxx
+@@ -129,9 +129,14 @@
+ 
+ // NOTE: the __linux__ macro is predefined on Android host too, but
+ // main CMakeLists.txt filters out this generator by host name.
++// GHS generator dropped for the OpenWrt host build: the bootstrap
++// build emits weak factory instantiations referencing the (unlinked)
++// GHS sources and fails to link.  Deprecated upstream, removed 3.32.
++#if 0
+ #if (defined(__linux__) && !defined(__ANDROID__)) || defined(_WIN32)
+ #  include "cmGlobalGhsMultiGenerator.h"
+ #endif
++#endif
+ 
+ #if defined(__APPLE__)
+ #  if !defined(CMAKE_BOOTSTRAP)
+@@ -3055,7 +3060,7 @@
+   this->Generators.push_back(cmGlobalMinGWMakefileGenerator::NewFactory());
+ #endif
+ #if !defined(CMAKE_BOOTSTRAP)
+-#  if (defined(__linux__) && !defined(__ANDROID__)) || defined(_WIN32)
++#  if 0
+   this->Generators.push_back(cmGlobalGhsMultiGenerator::NewFactory());
+ #  endif
+   this->Generators.push_back(cmGlobalUnixMakefileGenerator3::NewFactory());
+--- a/Source/CMakeLists.txt
++++ b/Source/CMakeLists.txt
+@@ -982,7 +982,8 @@
+ 
+ # GHS support
+ # Works only for windows and linux
+-if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
++# Dropped for the OpenWrt host build (deprecated upstream, removed 3.32).
++if(0)
+   target_sources(
+     CMakeLib
+     PRIVATE
