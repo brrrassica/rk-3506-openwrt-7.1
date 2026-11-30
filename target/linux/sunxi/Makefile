@@ -10,7 +10,7 @@ BOARDNAME:=Allwinner ARM SoCs
 FEATURES:=usb ext4 display rootfs-part rtc squashfs
 SUBTARGETS:=cortexa8 cortexa7 cortexa53
 
-KERNEL_PATCHVER:=6.6
+KERNEL_PATCHVER:=7.1
 
 KERNELNAME:=zImage dtbs
 
