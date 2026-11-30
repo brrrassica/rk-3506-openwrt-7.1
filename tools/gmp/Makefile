@@ -22,6 +22,12 @@ include $(INCLUDE_DIR)/host-build.mk
 
 unexport CFLAGS
 
+# Host GCC >= 15 defaults to C23, where "()" is a no-argument prototype;
+# gmp 6.3's configure K&R test snippets then fail ("too many arguments
+# to function 'g'") and configure concludes "could not find a working
+# compiler".  Force the older C standard for the host build.
+HOST_CONFIGURE_VARS += CFLAGS="$(HOST_CFLAGS) -std=gnu99"
+
 HOST_CONFIGURE_ARGS += \
 	--enable-static \
 	--disable-shared \
