@@ -1,0 +1,11 @@
+--- a/configs/orangepi_zero3_defconfig
++++ b/configs/orangepi_zero3_defconfig
+@@ -24,3 +24,7 @@
+ CONFIG_USB_EHCI_HCD=y
+ CONFIG_USB_OHCI_HCD=y
+ CONFIG_USB_MUSB_GADGET=y
++# OPiZ3-uSD-LUKS: no filesystem scan.  The boot region is raw: the FIT
++# (kernel+dtb+initramfs) lives at LBA 0x1000 (2 MiB), 16 MiB reserved
++# (see ~/OPiZ3-uSD-LUKS/README.md).  The initramfs opens the LUKS2
++# partition and switch_roots; root=/dev/mapper/root must be set.
++CONFIG_BOOTCOMMAND="setenv bootargs console=ttyS0,115200 root=/dev/mapper/root rootwait; mmc dev 0; mmc read 0x40080000 0x1000 0x8000; bootm 0x40080000"

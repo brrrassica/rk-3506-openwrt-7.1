@@ -1,0 +1,42 @@
+#!/bin/sh
+# OPiZ3-uSD-LUKS: unlock the encrypted root before OpenWrt's mount_root.
+#
+# Boot chain: u-boot mmc-reads the raw FIT (kernel+dtb+initramfs) and
+# bootms it with root=/dev/mapper/root; the initramfs rootfs (this
+# package included) opens the LUKS2 partition at /dev/mmcblk0p2, then
+# stock preinit mounts the ext4 inside and switch_roots to it.
+#
+# Runs in preinit_main before 80_mount_root (name sorts first).
+
+unlock_luks_root() {
+	local requested tries pass
+
+	requested="$(sed -n 's/.*[ ^]root=\([^ ]*\).*/\1/p' /proc/cmdline)"
+	[ "$requested" = "/dev/mapper/root" ] || return 0
+	[ -e /dev/mapper/root ] && return 0
+
+	if [ ! -b /dev/mmcblk0p2 ]; then
+		echo "opiz3-luks: no root partition found (mmcblk0p2)" >&2
+		return 1
+	fi
+
+	echo "opiz3-luks: encrypted root on /dev/mmcblk0p2"
+	tries=0
+	while [ "$tries" -lt 3 ]; do
+		printf "LUKS passphrase: "
+		IFS= read -r pass
+		# --key-file=- : read the passphrase from stdin, no echo;
+		# printf without newline matches the interactive bytes
+		printf '%s' "$pass" | \
+			cryptsetup luksOpen --key-file=- /dev/mmcblk0p2 root && break
+		echo "opiz3-luks: wrong passphrase, try again"
+		tries=$((tries + 1))
+	done
+	[ -e /dev/mapper/root ] || {
+		echo "opiz3-luks: FATAL - could not open the root partition" >&2
+		return 1
+	}
+	echo "opiz3-luks: root unlocked, continuing boot"
+}
+
+boot_hook_add preinit_main unlock_luks_root
