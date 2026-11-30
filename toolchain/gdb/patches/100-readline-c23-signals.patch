@@ -1,0 +1,28 @@
+gdb host build: readline 8.1 signals.c under host GCC >= 15 (C23)
+
+With the C23 default, '()' is a no-argument prototype and 'return'
+with a value in a void function is an error.  gdb 15.2 bundles
+readline 8.1, whose signals.c does both:
+  - SIGHANDLER_RETURN expands to 'return (0)' while RETSIGTYPE is
+    void ("'return' with a value, in function returning void")
+  - 'typedef RETSIGTYPE SigHandler ();' then '(*oh) (sig)' calls
+    it with an argument ("too many arguments to function 'oh'")
+Upstream readline 8.2 fixed both; carry the two-line equivalent
+here (gdb's own CFLAGS override env, so -std=gnu99 does not reach
+this subdirectory).
+
+--- a/readline/readline/signals.c
++++ b/readline/readline/signals.c
+@@ -59,6 +59,6 @@
+ #if defined (VOID_SIGHANDLER)
+ #  define SIGHANDLER_RETURN return
+ #else
+-#  define SIGHANDLER_RETURN return (0)
++#  define SIGHANDLER_RETURN return
+ #endif
+
+@@ -66,3 +66,3 @@
+ /* This typedef is equivalent to the one for Function; it allows us
+    to say SigHandler *foo = signal (SIGKILL, SIG_IGN); */
+-typedef RETSIGTYPE SigHandler ();
++typedef RETSIGTYPE SigHandler (int);
