@@ -1,0 +1,28 @@
+lemon: fix K&R forward declarations under C23
+
+Host GCC >= 14 defaults to C23 where '()' is a no-argument prototype,
+so lemon.c's six parameterless forward declarations conflict with
+the later definitions (hard error).  jsonpath's meson.build
+compiles the host lemon generator with a bare gcc, so there is no
+flag hook to force an older dialect.  Declare the real signatures.
+
++++ b/contrib/lemon.c	2026-11-30 12:09:44.863455858 +0700
+@@ -160,12 +160,12 @@
+ static struct action *Action_sort(struct action *);
+ 
+ /********** From the file "build.h" ************************************/
+-void FindRulePrecedences();
+-void FindFirstSets();
+-void FindStates();
+-void FindLinks();
+-void FindFollowSets();
+-void FindActions();
++void FindRulePrecedences(struct lemon *xp);
++void FindFirstSets(struct lemon *lemp);
++void FindStates(struct lemon *lemp);
++void FindLinks(struct lemon *lemp);
++void FindFollowSets(struct lemon *lemp);
++void FindActions(struct lemon *lemp);
+ 
+ /********* From the file "configlist.h" *********************************/
+ void Configlist_init(void);
