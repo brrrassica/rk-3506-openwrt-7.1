@@ -30,8 +30,12 @@ to also exercise the GPIO doorbell (e.g. on the Core3506:
 - Mailbox1 block: `0xff291000`, 0x20 bytes, IRQ `GIC_SPI 139`.
 - M0-owned peripherals: **SPI1** (`0xff130000`), **UART4**
   (`0xff0e0000`), CAN0/1, PWM, GPIO doorbell bank — none claimed by
-  Linux.  Linux keeps spi0 (TROPIC01 + SD), i2c0/1/2 (sensors),
-  uart0/2, both GMACs, SFC.  The mcu DT node's clock list keeps the
+  Linux.  Linux keeps spi0, i2c0/1/2, uart0/2, both GMACs, SFC.
+  Actual Core3506 DT state: spi0 and i2c0 are *disabled* (spi0 has
+  two inert SPI-NOR children; there is no TROPIC01 node in this
+  port), i2c2 carries the LT8912b HDMI bridge — the M0 partition
+  reserves them for Linux regardless, so enabling them later never
+  collides with the M0.  The mcu DT node's clock list keeps the
   M0's peripheral clocks ungated; `STCLK_M0` runs at 200 MHz.
 
 ## Shared-window layout (`shmem_layout.h`)
