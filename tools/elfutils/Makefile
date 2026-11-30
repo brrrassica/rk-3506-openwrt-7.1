@@ -70,6 +70,11 @@ ifeq ($(HOST_OS),Darwin)
 endif
 
 HOST_CFLAGS += -Wno-error -fPIC
+# elfutils 0.191's imported gnulib error.h calls unreachable(); that is
+# only a real function/keyword with C23 <stddef.h>, and GCC >= 15 makes
+# the implicit declaration a hard error in older standard modes.  Define
+# it to the compiler builtin, which is what the C23 keyword expands to.
+HOST_CFLAGS += -Dunreachable=__builtin_unreachable
 
 HOST_CONFIGURE_ARGS += \
 	--without-libintl-prefix \
