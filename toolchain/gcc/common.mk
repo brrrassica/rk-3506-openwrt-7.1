@@ -179,6 +179,12 @@ ifneq ($(shell gcc --version 2>&1 | grep -E "Apple.(LLVM|clang)"),)
   CFLAGS+= -fbracket-depth=512
 endif
 
+# Host GCC >= 11 defaults to C++20 for u8 literals; GCC >= 16 makes
+# u8"" char8_t-only, and gcc 13.3's libcody (S2C(char[2]) calls in
+# buffer.cc) does not build with char8_t string literals.  Disable
+# the char8_t behaviour for the host build.
+CFLAGS+= -fno-char8_t
+
 GCC_CONFIGURE+= \
 	CFLAGS="$(CFLAGS)" \
 	CXXFLAGS="$(CFLAGS)" \
