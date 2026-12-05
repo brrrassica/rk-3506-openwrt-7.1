@@ -18,15 +18,25 @@ echo "Log: ${LOG_FILE}"
 echo ""
 
 echo "Starting serial capture (${BAUD} baud)..."
-picocom -b ${BAUD} ${SERIAL} --noreset --quiet 2>/dev/null | tee "${LOG_FILE}" &
+# Background picocom directly, not inside a pipeline: for a background
+# pipeline bash sets $! to the *last* process (tee), so cleanup killed
+# tee and orphaned picocom, which kept holding the serial port.  Pipe
+# picocom's output through tee via a FIFO so both PIDs are captured.
+FIFO="$(mktemp -u "${TMPDIR:-/tmp}/pico-fifo.XXXXXX")"
+mkfifo "${FIFO}"
+picocom -b ${BAUD} ${SERIAL} --noreset --quiet 2>/dev/null > "${FIFO}" &
 PICO_PID=$!
+tee "${LOG_FILE}" < "${FIFO}" &
+TEE_PID=$!
 sleep 1
-echo "  Serial logger PID: ${PICO_PID}"
+echo "  Serial PIDs: picocom=${PICO_PID} tee=${TEE_PID}"
 
 cleanup() {
     echo ""
     echo "Stopping serial capture..."
-    kill ${PICO_PID} 2>/dev/null || true
+    kill ${PICO_PID} ${TEE_PID} 2>/dev/null || true
+    wait ${PICO_PID} ${TEE_PID} 2>/dev/null || true
+    rm -f "${FIFO}"
     echo "Log saved to: ${LOG_FILE}"
 }
 trap cleanup EXIT
