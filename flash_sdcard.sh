@@ -30,9 +30,18 @@ if [ -z "${DEV}" ] || [ ! -b "${DEV}" ]; then
     lsblk -d -o NAME,SIZE,RM,MODEL | grep -E "sd|mmc" || true
     exit 1
 fi
+# Refuse partition nodes, but only real partitions: whole-disk device
+# names may legitimately end in a digit (e.g. /dev/mmcblk0).  Ask lsblk
+# for the node type and fall back to a name pattern that only matches
+# partition-style names (mmcblk partitions carry a "p" separator).
+DEV_TYPE="$(lsblk -dno TYPE "${DEV}" 2>/dev/null || true)"
 case "${DEV}" in
-    *[0-9]) echo "Refusing: ${DEV} looks like a partition — use the whole device (e.g. /dev/sdb)"; exit 1 ;;
+    *[0-9]p[0-9]|/dev/sd?[0-9]|/dev/hd?[0-9]|/dev/vd?[0-9]) echo "Refusing: ${DEV} looks like a partition — use the whole device (e.g. /dev/sdb or /dev/mmcblk0)"; exit 1 ;;
 esac
+if [ "${DEV_TYPE}" = "part" ]; then
+    echo "Refusing: ${DEV} is a partition — use the whole device (e.g. /dev/sdb or /dev/mmcblk0)"
+    exit 1
+fi
 
 # Safety: refuse mounted targets
 if grep -qs " ${DEV}" /proc/mounts || grep -qs "^${DEV}" /proc/mounts || lsblk -no MOUNTPOINT "${DEV}" | grep -q .; then
