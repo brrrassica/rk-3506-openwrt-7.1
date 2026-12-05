@@ -88,6 +88,11 @@ VARIANTS:= \
 	rk3576 \
 	rk3588
 
+define Build/Prepare
+	$(call Build/Prepare/Default)
+	$(CP) ./src/trust.ini $(PKG_BUILD_DIR)/
+endef
+
 define Build/Compile
 	@echo Building idbLoader from Rockchip rkbin project...
 ifneq ($(SPL),)
