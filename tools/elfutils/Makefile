@@ -69,7 +69,7 @@ ifeq ($(HOST_OS),Darwin)
   HOST_CFLAGS += -I/opt/homebrew/include
 endif
 
-HOST_CFLAGS += -Wno-error -fPIC
+HOST_CFLAGS += -std=gnu2x -Wno-error -fPIC
 
 HOST_CONFIGURE_ARGS += \
 	--without-libintl-prefix \
