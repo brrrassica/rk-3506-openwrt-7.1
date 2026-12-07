@@ -199,7 +199,7 @@ index 174995042..105550526 100644
  	writel(ctrl, sfc->regbase + cs * SFC_CS1_REG_OFFSET + SFC_CTRL);
  	writel(cmd, sfc->regbase + SFC_CMD);
  	if (op->addr.nbytes)
-@@ -521,6 +620,141 @@ static int rockchip_sfc_xfer_done(struct rockchip_sfc *sfc, u32 timeout_us)
+@@ -521,6 +620,170 @@ static int rockchip_sfc_xfer_done(struct rockchip_sfc *sfc, u32 timeout_us)
  	return ret;
  }
  
@@ -252,16 +252,37 @@ index 174995042..105550526 100644
 +	u16 right, w_left = 0;
 +	u16 best_left = 0, best_right = 0;
 +	bool in_window = false;
++	bool op_fail = false;
 +	u8 cs = spi_get_chipselect(mem->spi, 0);
++	int ret;
 +
 +	rockchip_sfc_clk_set_rate(sfc, SFC_DLL_THRESHOLD_RATE);
 +	op.data.buf.in = &id;
-+	rockchip_sfc_exec_op_nofreq(sfc, mem, &op);
++	ret = rockchip_sfc_exec_op_nofreq(sfc, mem, &op);
++	if (ret) {
++		/* A failed op leaves id[] holding stale stack bytes; never
++		 * compare them. Fall back to the safe untrained state — the
++		 * clock is already at SFC_DLL_THRESHOLD_RATE.
++		 */
++		dev_err(sfc->dev, "dll: JEDEC-ID read failed (%d), fall back to %uHz (cs=%u)\n",
++			ret, (u32)SFC_DLL_THRESHOLD_RATE, cs);
++		rockchip_sfc_set_delay_lines(sfc, 0, cs);
++		sfc->dll_cells[cs] = 0;
++		mem->spi->max_speed_hz = SFC_DLL_THRESHOLD_RATE;
++		sfc->speed[cs] = SFC_DLL_THRESHOLD_RATE;
++
++		return;
++	}
 +	if ((0xFF == id[0] && 0xFF == id[1]) ||
 +	    (0x00 == id[0] && 0x00 == id[1])) {
 +		dev_info(sfc->dev, "dll: no device, bypass (cs=%u)\n", cs);
++		/* Restore the caller-requested clock and leave sfc->speed[cs]
++		 * as the caller recorded it (op->max_freq): recording the
++		 * threshold rate here while the clock ran high left the
++		 * bookkeeping contradicting the hardware and re-triggered
++		 * tuning on every later op.
++		 */
 +		rockchip_sfc_clk_set_rate(sfc, sfc->speed[cs]);
-+		sfc->speed[cs] = SFC_DLL_THRESHOLD_RATE;
 +
 +		return;
 +	}
@@ -274,7 +295,11 @@ index 174995042..105550526 100644
 +		bool pass;
 +
 +		rockchip_sfc_set_delay_lines(sfc, right, cs);
-+		rockchip_sfc_exec_op_nofreq(sfc, mem, &op);
++		ret = rockchip_sfc_exec_op_nofreq(sfc, mem, &op);
++		if (ret) {
++			op_fail = true;
++			break;
++		}
 +		pass = !memcmp(&id, &id_temp, 3);
 +
 +		if (pass) {
@@ -300,7 +325,7 @@ index 174995042..105550526 100644
 +		if (right + step > cell_max)
 +			right = cell_max - step;
 +	}
-+	if (in_window) {
++	if (!op_fail && in_window) {
 +		u16 end = right > cell_max ? cell_max : right - step;
 +
 +		dev_info(sfc->dev, "  dll window [%u, %u] (%u cells)\n",
@@ -311,7 +336,7 @@ index 174995042..105550526 100644
 +		}
 +	}
 +
-+	if (best_right > best_left &&
++	if (!op_fail && best_right > best_left &&
 +	    (best_right - best_left) >= SFC_DLL_TRANING_VALID_WINDOW) {
 +		if (best_left == 0 && best_right < cell_max)
 +			sfc->dll_cells[cs] = best_left + (best_right - best_left) * 2 / 5;
@@ -327,10 +352,14 @@ index 174995042..105550526 100644
 +			 rockchip_sfc_clk_get_rate(sfc));
 +		rockchip_sfc_set_delay_lines(sfc, (u16)sfc->dll_cells[cs], cs);
 +	} else {
-+		dev_err(sfc->dev, "dll FAIL: widest=[%u,%u] (%u cells < %u) @ real %luHz, fall back to %uHz\n",
-+			best_left, best_right, best_right - best_left,
-+			(u32)SFC_DLL_TRANING_VALID_WINDOW, rockchip_sfc_clk_get_rate(sfc),
-+			(u32)SFC_DLL_THRESHOLD_RATE);
++		if (op_fail)
++			dev_err(sfc->dev, "dll FAIL: JEDEC-ID read failed mid-scan (cs=%u), fall back to %uHz\n",
++				cs, (u32)SFC_DLL_THRESHOLD_RATE);
++		else
++			dev_err(sfc->dev, "dll FAIL: widest=[%u,%u] (%u cells < %u) @ real %luHz, fall back to %uHz\n",
++				best_left, best_right, best_right - best_left,
++				(u32)SFC_DLL_TRANING_VALID_WINDOW, rockchip_sfc_clk_get_rate(sfc),
++				(u32)SFC_DLL_THRESHOLD_RATE);
 +		rockchip_sfc_set_delay_lines(sfc, 0, cs);
 +		rockchip_sfc_clk_set_rate(sfc, SFC_DLL_THRESHOLD_RATE);
 +		mem->spi->max_speed_hz = SFC_DLL_THRESHOLD_RATE;
