@@ -10,7 +10,8 @@ board_config_update
 
 case "$(board_name)" in
 	luckfox,core3506)
-		ucidef_set_interfaces_lan_wan "eth1" "eth0"
+		# Single RMII port (gmac0); gmac1 is disabled in the DT.
+		ucidef_set_interface_lan "eth0"
 		;;
 esac
 

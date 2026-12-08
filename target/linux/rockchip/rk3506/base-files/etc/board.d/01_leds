@@ -8,11 +8,8 @@
 
 board_config_update
 
-case "$(board_name)" in
-	luckfox,core3506)
-		ucidef_set_led_netdev "wan" "WAN" "green:wan" "eth0"
-		;;
-esac
+# The Core3506 devicetree defines no userspace LEDs, so there is nothing
+# to bind here.
 
 board_config_flush
 

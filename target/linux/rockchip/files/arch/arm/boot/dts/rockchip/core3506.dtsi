@@ -222,17 +222,6 @@
 		pinctrl-0 = <&vcc5v0_otg1_en>;
 	};
 
-	leds: leds {
-		compatible = "gpio-leds";
-		status = "okay";
-		run_led: run-led {
-			label = "run";
-			gpios = <&gpio1 RK_PA4 GPIO_ACTIVE_HIGH>;
-			linux,default-trigger = "heartbeat";
-			default-state = "on";
-		};
-	};
-
 };
 
 /* CPU operating points (OPP).
