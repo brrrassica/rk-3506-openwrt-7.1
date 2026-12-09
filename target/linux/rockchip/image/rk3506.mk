@@ -50,7 +50,10 @@ define Device/core3506_sd
   DEVICE_DTS := rockchip/core3506_sd
   DEVICE_PACKAGES := kmod-usb-hid kmod-usb-ohci kmod-usb2 kmod-usb-storage \
     kmod-usb-storage-extras kmod-usb-net kmod-usb-core kmod-gpio-button-hotplug \
-    urandom-seed
+    kmod-usb-acm urandom-seed \
+    wattkraftd oui-rpc-core oui-ui-core \
+    oui-app-wattkraft oui-app-login oui-app-layout oui-app-home \
+    oui-app-system oui-app-backup oui-app-upgrade oui-app-user oui-app-acl
   KERNEL := kernel-bin | lzma | fit lzma $$(DTS_DIR)/$$(DEVICE_DTS).dtb
   BOOT_SCRIPT := rk3506
 endef

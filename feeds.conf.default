@@ -2,3 +2,7 @@ src-git packages https://github.com/openwrt/packages.git;openwrt-24.10
 src-git luci https://github.com/openwrt/luci.git;openwrt-24.10
 src-git routing https://github.com/openwrt/routing.git;openwrt-24.10
 src-git telephony https://github.com/openwrt/telephony.git;openwrt-24.10
+# Wattkraft PDU web UI (OUI fork: oui-rpc-core, oui-ui-core, apps, wattkraftd).
+# Local sibling checkout, wired as a feed; see
+# target/linux/rockchip/rk3506/oui-integration.md.
+src-link oui ../../wattkraft-oui
