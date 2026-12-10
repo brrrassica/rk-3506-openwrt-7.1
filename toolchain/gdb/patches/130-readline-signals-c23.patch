@@ -1,0 +1,22 @@
+--- a/readline/readline/signals.c	2026-12-10 09:28:34.050923242 +0700
++++ b/readline/readline/signals.c	2026-12-10 09:28:43.392443124 +0700
+@@ -56,15 +56,13 @@
+ #  endif /* !VOID_SIGHANDLER */
+ #endif /* !RETSIGTYPE */
+ 
+-#if defined (VOID_SIGHANDLER)
+-#  define SIGHANDLER_RETURN return
+-#else
+-#  define SIGHANDLER_RETURN return (0)
+-#endif
++/* OpenWrt: RETSIGTYPE is void and unprototyped typedefs are hard errors
++   under C23 (GCC 14+ host compilers). */
++#define SIGHANDLER_RETURN return
+ 
+ /* This typedef is equivalent to the one for Function; it allows us
+    to say SigHandler *foo = signal (SIGKILL, SIG_IGN); */
+-typedef RETSIGTYPE SigHandler ();
++typedef RETSIGTYPE SigHandler (int);
+ 
+ #if defined (HAVE_POSIX_SIGNALS)
+ typedef struct sigaction sighandler_cxt;
