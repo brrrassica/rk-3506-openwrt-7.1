@@ -123,17 +123,17 @@ ifeq ($(BUILD_VARIANT),rk3506)
   SPL_FILE:=rk3506_spl_v1.12.bin
   define Download/rk3506-tpl
     FILE:=$(TPL_FILE)
-    URL:=https://github.com/rockchip-linux/rkbin/raw/master/bin/rk35/
+    URL:=https://github.com/rockchip-linux/rkbin/raw/$(PKG_SOURCE_VERSION)/bin/rk35/
     HASH:=394172ce23b8f3b966a03a296a7c86d616e1463b781f44901c16f8faa8f6ca64
   endef
   define Download/rk3506-tos
     FILE:=$(TOS_FILE)
-    URL:=https://github.com/rockchip-linux/rkbin/raw/master/bin/rk35/
+    URL:=https://github.com/rockchip-linux/rkbin/raw/$(PKG_SOURCE_VERSION)/bin/rk35/
     HASH:=e2a712a5330df72daa4e5c8900e98aa85e0880d0cc0e551f1fb18eb27488da2d
   endef
   define Download/rk3506-spl
     FILE:=$(SPL_FILE)
-    URL:=https://github.com/rockchip-linux/rkbin/raw/master/bin/rk35/
+    URL:=https://github.com/rockchip-linux/rkbin/raw/$(PKG_SOURCE_VERSION)/bin/rk35/
     HASH:=d1d14e45cec200366d184be1be20cd58e820e5c6799f25b2e2b3994cff145514
   endef
 
