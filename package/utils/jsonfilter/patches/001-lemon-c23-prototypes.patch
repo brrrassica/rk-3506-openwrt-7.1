@@ -1,0 +1,33 @@
+From: OpenWrt <openwrt-devel@lists.openwrt.org>
+Subject: [PATCH] lemon: use C23-compatible prototypes
+
+C23 changed the meaning of empty parentheses in function declarations
+from "unspecified parameters" to "(void)". The K&R-style prototypes for
+the Find* helpers therefore conflict with their `void f(struct lemon *)`
+definitions, and the file fails to compile with modern compilers
+(conflicting types for 'FindRulePrecedences' et al.).
+
+Since `struct lemon` is forward-declared before these prototypes, the
+pointer parameters can be spelled out directly.
+
+Signed-off-by: OpenWrt <openwrt-devel@lists.openwrt.org>
+---
+--- a/contrib/lemon.c
++++ b/contrib/lemon.c
+@@ -163,12 +163,12 @@
+ 
+ /********** From the file "build.h" ************************************/
+-void FindRulePrecedences();
+-void FindFirstSets();
+-void FindStates();
+-void FindLinks();
+-void FindFollowSets();
+-void FindActions();
++void FindRulePrecedences(struct lemon *xp);
++void FindFirstSets(struct lemon *lemp);
++void FindStates(struct lemon *lemp);
++void FindLinks(struct lemon *lemp);
++void FindFollowSets(struct lemon *lemp);
++void FindActions(struct lemon *lemp);
+ 
+ /********* From the file "configlist.h" *********************************/
