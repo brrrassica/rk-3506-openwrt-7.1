@@ -1,0 +1,33 @@
+From: OpenWrt <openwrt-devel@lists.openwrt.org>
+Subject: [PATCH] vmlinux.lds.h: keep .modinfo under --gc-sections
+
+CONFIG_LD_DEAD_CODE_DATA_ELIMINATION adds --gc-sections to the final
+vmlinux link. Nothing references the .modinfo input sections from
+linker script symbols and the MODINFO macro does not wrap the output
+section in KEEP(), so the linker garbage-collects .modinfo and the
+section ends up empty (NOBITS) in vmlinux.unstripped.
+
+This breaks genksyms-free builtin module detection: Makefile.vmlinux
+extracts modules.builtin.modinfo by objcopy-ing .modinfo from
+vmlinux.unstripped, and modules.builtin is derived from it. With an
+empty .modinfo, modules.builtin ends up empty and the OpenWrt build
+fails package/kmod-* with "module '.../<name>.ko' is missing" for
+every kmod whose config was forced =y (e.g. kmod-crypto-hash via
+CONFIG_CRYPTO_HASH=y in the generic config, which beats the kmod
+=m override in kconfig.pl 'm+' merge).
+
+Keep the .modinfo section in the final link so builtin module
+metadata survives garbage collection.
+
+Signed-off-by: OpenWrt <openwrt-devel@lists.openwrt.org>
+---
+--- a/include/asm-generic/vmlinux.lds.h
++++ b/include/asm-generic/vmlinux.lds.h
+@@ -849,7 +849,7 @@
+ 
+ #define MODINFO								\
+-		.modinfo : { *(.modinfo) . = ALIGN(8); }
++		.modinfo : { KEEP(*(.modinfo)) . = ALIGN(8); }
+ 
+ #ifdef CONFIG_GENERIC_BUG
+ #define BUG_TABLE							\
