@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    open-pull-requests-limit: 5
+  - package-ecosystem: "npm"
+    directory: "build_dir/target-arm_cortex-a7+vfpv4_musl_eabi/ucode-2025.02.10~a8a11aea"
+    schedule:
+      interval: "daily"
+    open-pull-requests-limit: 5
+  - package-ecosystem: "pip"
+    directory: "build_dir/host/meson-1.5.1"
+    schedule:
+      interval: "daily"
+    open-pull-requests-limit: 5
