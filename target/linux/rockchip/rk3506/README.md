@@ -2,6 +2,11 @@
 
 > **Important:** RK3506 OpenWrt support is **incomplete and experimental**. It is **not** suitable for production use.
 
+> The user-facing and developer documentation for this firmware lives at
+> [brrrassica.github.io/rk-3506-openwrt-7.1](https://brrrassica.github.io/rk-3506-openwrt-7.1/) —
+> this file keeps the port-level detail (boot-chain analysis, per-peripheral
+> status, patch provenance).
+
 This is the **first** OpenWrt build attempt targeting the Rockchip **RK3506** (32-bit ARM Cortex-A7). Because the Linux mainline kernel does not yet provide full RK3506 support, many features may not work, and the build flow and configuration files are still evolving. Testing feedback is welcome, but do not deploy this in production.
 
 ## Overview

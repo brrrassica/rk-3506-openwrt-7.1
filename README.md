@@ -32,21 +32,38 @@ For details, see [target/linux/rockchip/rk3506/README.md](target/linux/rockchip/
 
 ## Download
 
-Built firmware images are available for many architectures and come with a
-package selection to be used as WiFi home router. To quickly find a factory
-image usable to migrate from a vendor stock firmware to OpenWrt, try the
-*Firmware Selector*.
+There are no prebuilt releases yet. Build the image from source (see below),
+then flash `bin/targets/rockchip/rk3506/openwrt-rockchip-rk3506-core3506_sd-*-sdcard.img.gz`
+to a microSD card — full instructions in the
+[flashing guide](https://brrrassica.github.io/rk-3506-openwrt-7.1/getting-started/flashing/).
 
-* [OpenWrt Firmware Selector](https://firmware-selector.openwrt.org/)
+## Documentation
 
-If your device is supported, please follow the **Info** link to see install
-instructions or consult the support resources listed below.
+**User guide & developer documentation: [brrrassica.github.io/rk-3506-openwrt-7.1](https://brrrassica.github.io/rk-3506-openwrt-7.1/)**
+
+- [Getting started](https://brrrassica.github.io/rk-3506-openwrt-7.1/getting-started/hardware/) —
+  supported hardware, flashing, first boot
+- [Web UI guide](https://brrrassica.github.io/rk-3506-openwrt-7.1/guide/web-ui/) —
+  the OUI-based Wattkraft interface
+- [Building from source](https://brrrassica.github.io/rk-3506-openwrt-7.1/advanced/building/) —
+  including the OUI feed setup
+- [Architecture](https://brrrassica.github.io/rk-3506-openwrt-7.1/advanced/architecture/) —
+  boot chain, kernel snapshot policy, patch stacks
+- [Status & roadmap](https://brrrassica.github.io/rk-3506-openwrt-7.1/advanced/status/)
 
 ## Development
 
 To build your own firmware you need a GNU/Linux, BSD or macOS system (case
 sensitive filesystem required). Cygwin is unsupported because of the lack of a
 case sensitive file system.
+
+> [!NOTE]
+> The full build guide (feeds, the OUI web UI repo, build flags) lives at
+> [Building from source](https://brrrassica.github.io/rk-3506-openwrt-7.1/advanced/building/);
+> the upstream quickstart below still applies with two amendments: build
+> with **`make -j4`** (this fork is verified with four jobs), and clone
+> [acabtech/wattkraft-oui](https://github.com/acabtech/wattkraft-oui) as a
+> sibling directory so the `oui` feed resolves.
 
 ### Requirements
 
