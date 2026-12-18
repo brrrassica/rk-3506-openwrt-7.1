@@ -15,7 +15,6 @@ title: Status & roadmap
 | Boot on LuckFox Core3506 (microSD) | Boots to shell; U-Boot + kernel path validated |
 | Serial console (1500000 8N1) | Works, early console enabled |
 | Ethernet (`eth0`, RMII) | DHCP client; link tested |
-| Web UI | Served by lighttpd on `:80`; login functional |
 
 ## Known issues
 

@@ -44,27 +44,14 @@ a network without a DHCP server.
 3. Confirm on the serial console: `ifconfig eth0` should show an inet
    address.
 
-## Web interface unreachable
-
-1. Can you `ping` the device? If not, fix the network first (above).
-2. Is the server up? `ssh root@<ip>` then:
-
-   ```sh
-   /etc/init.d/lighttpd status
-   logread | grep lighttpd
-   ```
-
-3. Try `curl http://<ip>/` from another machine — a plain HTML response
-   means the server is there and the problem is browser-side.
-
 ## Reset to factory defaults
 
 ```sh
 firstboot -a && reboot
 ```
 
-Restores the shipped image state (config, packages, daemon data). Do it
-over SSH or the serial console. Details: [OpenWrt basics](openwrt-basics.md#factory-reset).
+Restores the shipped image state (config, installed packages). Do it over
+SSH or the serial console. Details: [OpenWrt basics](openwrt-basics.md#factory-reset).
 
 ## Related
 

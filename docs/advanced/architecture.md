@@ -61,8 +61,8 @@ Notable fork-specific patches:
 ## Device & image definitions
 
 - Device profiles: `target/linux/rockchip/image/rk3506.mk` — `core3506_sd`
-  defines the microSD image and its `DEVICE_PACKAGES` (web stack,
-  `kmod-usb-acm`).
+  defines the microSD image and its `DEVICE_PACKAGES`
+  (USB host support, `kmod-usb-acm`).
 - Boot script: `target/linux/rockchip/image/rk3506.bootscript`.
 - Board defaults (network etc.): `target/linux/rockchip/rk3506/base-files/`.
 - DTS: `target/linux/rockchip/files/arch/arm/boot/dts/` (+ the RK3506 DTSI

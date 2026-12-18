@@ -14,9 +14,6 @@ A Linux build host with the standard
 the linked page). You also need:
 
 - ~25 GB free disk, 8 GB RAM
-- **Node.js ≥ 20.9** on the `PATH` — the web UI is built with vite at image
-  build time. If your host node is too old (or missing), see
-  [the node fallback](#node-on-the-build-host).
 
 The kernel toolchain (GCC 13.3 for `arm_cortex-a7+vfpv4`, binutils,
 musl) is built by the build system itself.
@@ -69,19 +66,6 @@ sha256sums
 See [image artifacts](../reference/images.md) for the full list and
 [flashing](../getting-started/flashing.md) to write it.
 
-## Node on the build host
-
-The web UI apps are built with vite at image build time. By default the
-build uses a host-installed
-node (`CONFIG_OUI_USE_HOST_NODE=y`, needs ≥ 20.9). If your node is older or
-you want a hermetic build, unset that option and the build system compiles
-`node/host` from the packages feed instead — budget an extra 30–60 minutes
-on the first build.
-
-```sh
-make menuconfig      # under Advanced → uncheck "Use host node"
-```
-
 ## Kernel source policy
 
 The 7.1 kernel source is fetched from
@@ -97,7 +81,6 @@ and pinned by hash. Patches cannot be broken by upstream drift. See
 | Toolchain/gcc errors early | Re-run with `-j4` exactly; a clean `make toolchain/clean` + rebuild has cleared flaky host-env cases |
 | `module '.../crypto_hash.ko' is missing` | Fixed by the `KEEP(*(.modinfo))` kernel patch — make sure `target/linux/generic/hack-7.1/` patches are applied (do a `make target/linux/clean`) |
 | Feed package not found | Re-run `./scripts/feeds update -a && ./scripts/feeds install -a` |
-| Host node version error | See [node fallback](#node-on-the-build-host) |
 
 ## Related
 
