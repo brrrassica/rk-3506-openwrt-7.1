@@ -30,14 +30,6 @@ For details, see [target/linux/rockchip/rk3506/README.md](target/linux/rockchip/
 
 ---
 
-## Acknowledgements
-
-Thanks to **HZHY Technology Co., Ltd.** for providing development boards used for this project.
-
-![HZHY](doc/hzyh.png)
-
----
-
 ## Download
 
 Built firmware images are available for many architectures and come with a
