@@ -54,7 +54,11 @@ passwd
 | Service | Role |
 |---|---|
 | `dropbear` | SSH |
-| `lighttpd` | Web server (`:80`) — serves the bundled web UI |
+
+!!! note "Headless image"
+    The default image ships no web interface — no LuCI, no web UI — just
+    like an upstream OpenWrt default build. Administer it over SSH, or add
+    a web interface of your choice at image build time.
 
 ## Related
 

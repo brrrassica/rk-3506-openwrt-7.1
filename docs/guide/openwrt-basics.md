@@ -18,9 +18,6 @@ uci show network          # dump the network config
 uci get network.lan.proto # read one value
 ```
 
-The bundled web UI writes to the same store — anything you change in the
-UI shows up in `uci` and vice versa.
-
 ### Set a static IP
 
 The default is a DHCP client on `eth0`. To pin an address instead:
@@ -80,7 +77,7 @@ sysupgrade -v /tmp/openwrt-rockchip-rk3506-core3506_sd-sysupgrade.img.gz
 ```
 
 Keep config with `-k` (default keeps `/etc/config`); `sysupgrade -n` wipes
-it. The bundled web UI's **Upgrade** page does the same from the browser.
+it.
 
 !!! warning
     The sysupgrade flow is not yet validated on the Core3506 — the ext4
@@ -98,8 +95,8 @@ image state; the microSD boot partition is untouched.
 
 ## SSH keys instead of passwords
 
-Add your public key to `/etc/dropbear/authorized_keys` (or paste it in the
-bundled web UI's user page), then disable password auth:
+Add your public key to `/etc/dropbear/authorized_keys`, then disable
+password auth:
 
 ```sh
 uci set dropbear.@dropbear[0].PasswordAuth='off'

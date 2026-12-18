@@ -35,8 +35,6 @@ The shipped image includes (full list in `.manifest`):
 
 - Base: `base-files`, `busybox`, `dropbear`, `uci`, `ubus`, `uci`, `netifd`,
   `firewall4`/nftables, `opkg`, `procd`
-- Web stack: `lighttpd` (+`mod-magnet`, `mod-scgi`) and the bundled web UI
-  (JSON-RPC backend + apps)
 - Kernel: `kernel - 7.1~…` and the `kmod-*` set (USB incl. `kmod-usb-acm`,
   crypto, netfilter, ppp)
 
