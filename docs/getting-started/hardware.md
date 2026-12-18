@@ -37,10 +37,6 @@ and rootfs all live on the card, nothing is written to onboard flash.
   client on `eth0`; see [first boot](first-boot.md)
 - **5 V power** for the board
 
-Later hardware work adds the RP2040 metering/relay controller (USB CDC-ACM)
-and the mains-side PDU hardware — see [wattkraftd](../advanced/wattkraftd.md)
-and [status & roadmap](../advanced/status.md).
-
 ## Related
 
 - [Flash the image](flashing.md) — write the microSD card

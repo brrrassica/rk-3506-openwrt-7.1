@@ -18,8 +18,8 @@ uci show network          # dump the network config
 uci get network.lan.proto # read one value
 ```
 
-The web UI writes to the same store — anything you change in the UI shows
-up in `uci` and vice versa.
+The bundled web UI writes to the same store — anything you change in the
+UI shows up in `uci` and vice versa.
 
 ### Set a static IP
 
@@ -45,10 +45,9 @@ uci commit network
 Services are managed by procd:
 
 ```sh
-/etc/init.d/lighttpd status
-/etc/init.d/wattkraftd restart
+/etc/init.d/dropbear status
 /etc/init.d/dropbear enable    # start at boot
-service wattkraftd reload      # equivalent form
+service network reload         # equivalent form
 ```
 
 ## Logs
@@ -65,7 +64,7 @@ dmesg              # kernel log
 opkg update        # refresh package lists (needs internet)
 opkg list | grep lua
 opkg install <pkg>
-opkg files wattkraftd
+opkg files uci
 ```
 
 !!! note
@@ -81,7 +80,7 @@ sysupgrade -v /tmp/openwrt-rockchip-rk3506-core3506_sd-sysupgrade.img.gz
 ```
 
 Keep config with `-k` (default keeps `/etc/config`); `sysupgrade -n` wipes
-it. The web UI's **Upgrade** page does the same from the browser.
+it. The bundled web UI's **Upgrade** page does the same from the browser.
 
 !!! warning
     The sysupgrade flow is not yet validated on the Core3506 — the ext4
@@ -95,13 +94,12 @@ firstboot -a && reboot
 ```
 
 This resets the overlay (config, installed packages) back to the shipped
-image state. The Wattkraft daemon's data lives under `/etc/wattkraftd/` and
-is wiped with the rest; the microSD boot partition is untouched.
+image state; the microSD boot partition is untouched.
 
 ## SSH keys instead of passwords
 
-Add your public key to `/etc/dropbear/authorized_keys` (or paste it on the
-web UI's User page), then disable password auth:
+Add your public key to `/etc/dropbear/authorized_keys` (or paste it in the
+bundled web UI's user page), then disable password auth:
 
 ```sh
 uci set dropbear.@dropbear[0].PasswordAuth='off'
@@ -111,8 +109,5 @@ uci commit dropbear
 
 ## Related
 
-- [Web UI](web-ui.md) — the friendly layer over all of this
 - [Troubleshooting](troubleshooting.md)
-- [wattkraftd](../advanced/wattkraftd.md) — the `/etc/config/wattkraftd`
-  schema
 - [Official OpenWrt user guide](https://openwrt.org/docs/guide-user/start)

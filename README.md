@@ -43,10 +43,10 @@ to a microSD card — full instructions in the
 
 - [Getting started](https://brrrassica.github.io/rk-3506-openwrt-7.1/getting-started/hardware/) —
   supported hardware, flashing, first boot
-- [Web UI guide](https://brrrassica.github.io/rk-3506-openwrt-7.1/guide/web-ui/) —
-  the OUI-based Wattkraft interface
+- [OpenWrt basics](https://brrrassica.github.io/rk-3506-openwrt-7.1/guide/openwrt-basics/) —
+  administering the device (uci, opkg, upgrades)
 - [Building from source](https://brrrassica.github.io/rk-3506-openwrt-7.1/advanced/building/) —
-  including the OUI feed setup
+  feeds, build flags, artifacts
 - [Architecture](https://brrrassica.github.io/rk-3506-openwrt-7.1/advanced/architecture/) —
   boot chain, kernel snapshot policy, patch stacks
 - [Status & roadmap](https://brrrassica.github.io/rk-3506-openwrt-7.1/advanced/status/)
@@ -58,12 +58,10 @@ sensitive filesystem required). Cygwin is unsupported because of the lack of a
 case sensitive file system.
 
 > [!NOTE]
-> The full build guide (feeds, the OUI web UI repo, build flags) lives at
+> The full build guide (feeds, build flags) lives at
 > [Building from source](https://brrrassica.github.io/rk-3506-openwrt-7.1/advanced/building/);
-> the upstream quickstart below still applies with two amendments: build
-> with **`make -j4`** (this fork is verified with four jobs), and clone
-> [acabtech/wattkraft-oui](https://github.com/acabtech/wattkraft-oui) as a
-> sibling directory so the `oui` feed resolves.
+> the upstream quickstart below still applies with one amendment: build
+> with **`make -j4`** (this fork is verified with four jobs).
 
 ### Requirements
 

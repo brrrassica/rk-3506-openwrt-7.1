@@ -1,30 +1,30 @@
-# Wattkraft PDU firmware
+# OpenWrt 7.1 for RK3506
 
-OpenWrt-based firmware for the **Wattkraft PDU** — an 8-outlet network power
-distribution unit built on the Rockchip **RK3506** SoC (LuckFox **Core3506**
-module).
+A fork of [OpenWrt](https://openwrt.org/) carrying the **Linux 7.1** kernel
+and board support for Rockchip's **RK3506** SoC. The first supported target
+is the [LuckFox Core3506](https://wiki.luckfox.com/) module — microSD boot,
+RMII Ethernet, serial console.
 
-The firmware combines three parts:
+## What this fork is
 
-| Part | What it is | Where it lives |
-|---|---|---|
-| OpenWrt fork | Build system, kernel 7.1, base system | [brrrassica/rk-3506-openwrt-7.1](https://github.com/brrrassica/rk-3506-openwrt-7.1) (this repo) |
-| OUI web UI | Vue3 + Element Plus single-page app, JSON-RPC backend | [acabtech/wattkraft-oui](https://github.com/acabtech/wattkraft-oui) (wired in as a feed) |
-| wattkraftd | Hardware daemon: metering, relays, schedules, audit log | `services/wattkraftd` in the OUI fork |
+| Piece | What it is |
+|---|---|
+| OpenWrt build system | Unchanged upstream tooling — feeds, packages, `menuconfig`, images |
+| Linux 7.1 kernel | RK3506 SoC/DTS enablement carried as a patch stack on the 7.1 tree |
+| Snapshot kernel source | 7.1 source fetched from a hash-pinned fork ([brrrassica/linux](https://github.com/brrrassica/linux)) so patches cannot break on upstream drift |
+| `core3506_sd` profile | microSD-boot image: U-Boot, kernel and rootfs all on one card |
 
 !!! warning "Experimental"
-    This firmware is **not production-ready**. Boot, serial console, Ethernet
-    and the web UI are the areas with the most testing so far; most other
-    peripherals are unverified. See [Status & roadmap](advanced/status.md).
+    This port is **not production-ready**. Boot, serial console and Ethernet
+    are the areas with the most testing so far; most other peripherals are
+    unverified. See [Status & roadmap](advanced/status.md).
 
 ## What you can do with it
 
-- Flash a microSD card, boot the PDU, and reach it over Ethernet
-- Use the OUI web UI: overview, outlet control, monitoring, schedules,
-  network and system settings
-- Administer the device like any OpenWrt system (`uci`, `opkg`, SSH,
-  `sysupgrade`)
+- Flash a microSD card, boot a Core3506 board, and reach it over Ethernet
+- Administer it like any OpenWrt system (`uci`, `opkg`, SSH, `sysupgrade`)
 - Rebuild the whole image from source with one command
+- Use it as the base for your own RK3506 project
 
 ## Where to go next
 
@@ -35,10 +35,10 @@ The firmware combines three parts:
   [Supported hardware](getting-started/hardware.md) → [flash the image](getting-started/flashing.md) → [first boot](getting-started/first-boot.md).
 - **User guide**  
   ---
-  [Web UI](guide/web-ui.md) · [OpenWrt basics](guide/openwrt-basics.md) · [troubleshooting](guide/troubleshooting.md).
+  [OpenWrt basics](guide/openwrt-basics.md) · [troubleshooting](guide/troubleshooting.md).
 - **Advanced**  
   ---
-  [Building from source](advanced/building.md) · [architecture](advanced/architecture.md) · [OUI integration](advanced/oui-integration.md) · [wattkraftd](advanced/wattkraftd.md).
+  [Building from source](advanced/building.md) · [architecture](advanced/architecture.md) · [status & roadmap](advanced/status.md).
 - **Reference**  
   ---
   [Image artifacts](reference/images.md) · [helper scripts](reference/scripts.md) · [links & licenses](reference/links.md).
@@ -52,8 +52,8 @@ page cross-links related topics:
 
 1. **Getting started** — what hardware is supported, how to flash, what to
    expect on first boot.
-2. **User guide** — day-to-day use: the web UI, generic OpenWrt
-   administration, and problem solving.
-3. **Advanced** — building the image, how the firmware is put together, the
-   web UI packaging pipeline, and the hardware daemon.
+2. **User guide** — day-to-day use: generic OpenWrt administration and
+   problem solving.
+3. **Advanced** — building the image, how the firmware is put together, and
+   the state of the port.
 4. **Reference** — image artifacts, helper scripts, external links.

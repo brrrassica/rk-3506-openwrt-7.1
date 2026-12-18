@@ -35,56 +35,28 @@ router, or a test laptop running one) and find the device:
 
 To switch the device to a static address later, see
 [OpenWrt basics](../guide/openwrt-basics.md#set-a-static-ip).
-A product-fixed static addressing scheme is planned but not shipped yet —
-see [status & roadmap](../advanced/status.md).
 
 ## Log in
 
-=== "SSH"
+```sh
+ssh root@<ip>
+```
 
-    ```sh
-    ssh root@<ip>
-    ```
+OpenWrt allows root login with an **empty password** out of the box.
+Set a password immediately:
 
-    OpenWrt allows root login with an **empty password** out of the box.
-    Set a password immediately:
-
-    ```sh
-    passwd
-    ```
-
-=== "Web UI"
-
-    Open <http://&lt;ip&gt;/> in a browser.
-
-    | Field | Value |
-    |---|---|
-    | Username | `admin` |
-    | Password | `123456` |
-
-    !!! warning "Change the default password"
-        Change it right away on the **User** page of the web UI. The
-        `admin/123456` default is a placeholder and must not survive first
-        use. See [web UI guide](../guide/web-ui.md#accounts-and-roles).
+```sh
+passwd
+```
 
 ## What runs on the device
 
 | Service | Role |
 |---|---|
-| `lighttpd` | Web server (`:80`), routes `/oui-` API calls to the RPC daemon |
-| `oui-rpc-core` | JSON-RPC backend (Lua-eco), session auth, ACL |
-| `wattkraftd` | Hardware daemon (procd): metering, relays, schedules, audit |
 | `dropbear` | SSH |
-
-!!! note "Mock data today"
-    The Wattkraft pages currently render **demo data** — the RPC bridge to
-    `wattkraftd` and the RP2040 metering hardware are not wired end-to-end
-    yet. The pages, navigation and settings are real; the numbers are not.
-    See [wattkraftd](../advanced/wattkraftd.md#current-state) and
-    [status & roadmap](../advanced/status.md).
+| `lighttpd` | Web server (`:80`) — serves the bundled web UI |
 
 ## Related
 
-- [Web UI guide](../guide/web-ui.md) — what each page does
 - [OpenWrt basics](../guide/openwrt-basics.md) — uci, opkg, upgrades
 - [Troubleshooting](../guide/troubleshooting.md) — when boot or network fail

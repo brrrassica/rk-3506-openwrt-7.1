@@ -4,8 +4,7 @@ title: Building from source
 
 # Building from source
 
-One repo produces the whole image; a second repo supplies the web UI as a
-feed.
+One repo produces the whole image.
 
 ## Prerequisites
 
@@ -27,27 +26,15 @@ musl) is built by the build system itself.
 ```sh
 git clone https://github.com/brrrassica/rk-3506-openwrt-7.1.git
 cd rk-3506-openwrt-7.1
-
-# The web UI feed — as a sibling of this repo:
-git clone https://github.com/acabtech/wattkraft-oui.git ../wattkraft-oui
 ```
-
-The feed line in `feeds.conf.default` is `src-link oui ../../wattkraft-oui`,
-resolved relative to `feeds/` — a sibling checkout of the UI repo is all
-the wiring it needs. See
-[OUI integration](oui-integration.md#feed-mechanics) for how the feed is
-consumed.
 
 ## Build
 
 ```sh
-./scripts/feeds update packages          # network, one-time
-./scripts/feeds update oui               # local symlink, instant
-./scripts/feeds install oui-rpc-core oui-ui-core wattkraftd oui-app-wattkraft \
-    oui-app-login oui-app-layout oui-app-home oui-app-system \
-    oui-app-backup oui-app-upgrade oui-app-user oui-app-acl
-make defconfig                           # resolves DEPENDS into .config
-make -j4                                 # full image
+./scripts/feeds update -a                 # network, one-time
+./scripts/feeds install -a
+make defconfig                            # resolves DEPENDS into .config
+make -j4                                  # full image
 ```
 
 !!! important "Always build with `-j4`"
@@ -60,7 +47,7 @@ After the first full build, incremental rebuilds are quick:
 ```sh
 make -j4                                 # rebuild what changed
 make target/linux/compile -j4            # kernel only
-make package/feeds/oui/wattkraftd/compile -j4   # one package
+make package/utils/uci/compile -j4       # one package
 ```
 
 Full builds take roughly an hour on a modern 4-core machine (the first run
@@ -84,7 +71,8 @@ See [image artifacts](../reference/images.md) for the full list and
 
 ## Node on the build host
 
-The OUI apps build with vite. By default the build uses a host-installed
+The web UI apps are built with vite at image build time. By default the
+build uses a host-installed
 node (`CONFIG_OUI_USE_HOST_NODE=y`, needs ≥ 20.9). If your node is older or
 you want a hermetic build, unset that option and the build system compiles
 `node/host` from the packages feed instead — budget an extra 30–60 minutes
@@ -108,12 +96,10 @@ and pinned by hash. Patches cannot be broken by upstream drift. See
 |---|---|
 | Toolchain/gcc errors early | Re-run with `-j4` exactly; a clean `make toolchain/clean` + rebuild has cleared flaky host-env cases |
 | `module '.../crypto_hash.ko' is missing` | Fixed by the `KEEP(*(.modinfo))` kernel patch — make sure `target/linux/generic/hack-7.1/` patches are applied (do a `make target/linux/clean`) |
-| OUI app: `Could not resolve ../../oui-app-.../htdoc/...` | Fixed by `APP_HTDOC_DEPS` staging in `oui.mk` — update your `wattkraft-oui` checkout |
-| Feed package not found | Re-run `./scripts/feeds update oui && ./scripts/feeds install ...` after pulling the UI repo |
+| Feed package not found | Re-run `./scripts/feeds update -a && ./scripts/feeds install -a` |
 | Host node version error | See [node fallback](#node-on-the-build-host) |
 
 ## Related
 
 - [Architecture](architecture.md) — what the build produces and why
-- [OUI integration](oui-integration.md) — the feed and packaging pipeline
 - [Image artifacts](../reference/images.md)

@@ -5,8 +5,7 @@ title: Firmware architecture
 # Firmware architecture
 
 How the image is put together: boot chain, kernel policy, and the patch
-stacks. For the application layer (web UI + daemon), see
-[OUI integration](oui-integration.md) and [wattkraftd](wattkraftd.md).
+stacks.
 
 ## Boot chain
 
@@ -62,7 +61,8 @@ Notable fork-specific patches:
 ## Device & image definitions
 
 - Device profiles: `target/linux/rockchip/image/rk3506.mk` — `core3506_sd`
-  ships the OUI stack + `kmod-usb-acm` (RP2040 link) in `DEVICE_PACKAGES`.
+  defines the microSD image and its `DEVICE_PACKAGES` (web stack,
+  `kmod-usb-acm`).
 - Boot script: `target/linux/rockchip/image/rk3506.bootscript`.
 - Board defaults (network etc.): `target/linux/rockchip/rk3506/base-files/`.
 - DTS: `target/linux/rockchip/files/arch/arm/boot/dts/` (+ the RK3506 DTSI
@@ -83,6 +83,4 @@ the [rk3506 port notes](https://github.com/brrrassica/rk-3506-openwrt-7.1/blob/d
 ## Related
 
 - [Building from source](building.md) — commands and artifacts
-- [OUI integration](oui-integration.md) — the application layer
-- [wattkraftd](wattkraftd.md) — the hardware daemon
 - [Status & roadmap](status.md)

@@ -19,8 +19,7 @@ openwrt-rockchip-rk3506-core3506_sd-squashfs-sysupgrade.img.gz
 ```
 
 There are no prebuilt releases yet — for now, [build the image from
-source](../advanced/building.md) and take the files from `bin/targets/`
-(or from the CI artifacts once the docs pipeline is in place).
+source](../advanced/building.md) and take the files from `bin/targets/`.
 
 Which image?
 
@@ -83,6 +82,6 @@ your network.
 
 ## Related
 
-- [First boot](first-boot.md) — serial console, DHCP, web UI
+- [First boot](first-boot.md) — serial console, DHCP, login
 - [Image artifacts](../reference/images.md) — what each file is
 - [Building from source](../advanced/building.md) — produce your own images
