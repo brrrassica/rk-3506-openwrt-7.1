@@ -44,41 +44,18 @@ a network without a DHCP server.
 3. Confirm on the serial console: `ifconfig eth0` should show an inet
    address.
 
-## Web UI unreachable
+## Web interface unreachable
 
 1. Can you `ping` the device? If not, fix the network first (above).
 2. Is the server up? `ssh root@<ip>` then:
 
    ```sh
    /etc/init.d/lighttpd status
-   logread | grep -E "lighttpd|oui"
+   logread | grep lighttpd
    ```
 
 3. Try `curl http://<ip>/` from another machine — a plain HTML response
-   means the app is there and the problem is browser-side.
-
-## Login does not work
-
-Factory credentials are `admin` / `123456` (see
-[first boot](../getting-started/first-boot.md#log-in)). If they were
-changed and forgotten, do a [factory reset](openwrt-basics.md#factory-reset).
-
-## wattkraftd / metering hardware
-
-```sh
-/etc/init.d/wattkraftd status
-logread | grep wattkraftd
-ls /dev/ttyACM*          # RP2040 shows up as a CDC-ACM serial port
-uci show wattkraftd      # link + outlet configuration
-```
-
-- `wattkraftd` talks to the RP2040 controller over `/dev/ttyACM0` at
-  115200 baud (configurable in `/etc/config/wattkraftd`). If the port is
-  missing, check `dmesg | grep -i cdc_acm` and that the USB cable carries
-  data, not just power.
-- **Today the web UI runs on mock data** — metering and relay actions from
-  the UI are not wired to the daemon yet. This is expected, not a bug; see
-  [wattkraftd — current state](../advanced/wattkraftd.md#current-state).
+   means the server is there and the problem is browser-side.
 
 ## Reset to factory defaults
 

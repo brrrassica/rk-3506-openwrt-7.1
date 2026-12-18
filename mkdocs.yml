@@ -1,7 +1,7 @@
-site_name: Wattkraft PDU firmware
+site_name: OpenWrt 7.1 for RK3506
 site_description: >-
-  OpenWrt-based firmware for the Wattkraft PDU — Rockchip RK3506 (LuckFox
-  Core3506), OUI web UI, wattkraftd hardware daemon.
+  OpenWrt fork with the Linux 7.1 kernel for Rockchip RK3506 boards —
+  LuckFox Core3506 first.
 site_url: https://brrrassica.github.io/rk-3506-openwrt-7.1/
 repo_url: https://github.com/brrrassica/rk-3506-openwrt-7.1
 repo_name: brrrassica/rk-3506-openwrt-7.1
@@ -45,14 +45,11 @@ nav:
       - Flash the image: getting-started/flashing.md
       - First boot: getting-started/first-boot.md
   - User guide:
-      - Web UI: guide/web-ui.md
       - OpenWrt basics: guide/openwrt-basics.md
       - Troubleshooting: guide/troubleshooting.md
   - Advanced:
       - Building from source: advanced/building.md
       - Firmware architecture: advanced/architecture.md
-      - OUI web UI integration: advanced/oui-integration.md
-      - wattkraftd daemon: advanced/wattkraftd.md
       - Status & roadmap: advanced/status.md
   - Reference:
       - Image artifacts: reference/images.md
